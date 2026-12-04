@@ -11,10 +11,12 @@
           "period": "用于计算平均值的周期",
           "log_spikes": "记录尖峰",
           "use_median": "使用中位数，而非平均数",
+          "measurement_update": "测量值更新策略",
           "active_scan": "积极扫描，而非被动扫描（影响电池寿命）",
           "restore_state": "重启后恢复状态",
           "report_unknown": "报告未知设备",
-          "bt_auto_restart": "失败时自动重启蓝牙适配器"
+          "bt_auto_restart": "失败时自动重启蓝牙适配器",
+          "hci_inactivity_timeout": "原始 HCI 数据无活动超时时间（秒，设为 0 表示关闭）"
         }
       },
       "add_remove_device": {
@@ -25,6 +27,7 @@
           "encryption_key": "加密密钥",
           "temperature_unit": "温度单位 [只对温度传感器有效]",
           "use_median": "使用中位数，而非平均值",
+          "measurement_update": "测量值更新策略",
           "restore_state": "重启后恢复状态",
           "reset_timer": "重置计时器（单位：秒，设置为 0 则关闭）",
           "report_unknown": "报告未知设备",
@@ -60,9 +63,11 @@
           "period": "用于计算平均值的周期",
           "log_spikes": "记录尖峰",
           "use_median": "使用中位数，而非平均数",
+          "measurement_update": "测量值更新策略",
           "active_scan": "积极扫描，而非被动扫描（影响电池寿命）",
           "report_unknown": "报告未知设备",
           "bt_auto_restart": "失败时自动重启蓝牙适配器",
+          "hci_inactivity_timeout": "原始 HCI 数据无活动超时时间（秒，设为 0 表示关闭）",
           "restore_state": "重启后恢复状态",
           "not_in_use": "已使用 YAML ，请在 YAML 中配置选项"
         }
@@ -75,6 +80,7 @@
           "encryption_key": "加密密钥（设置为「-」来移除）",
           "temperature_unit": "温度单位",
           "use_median": "使用中位数，而非平均数",
+          "measurement_update": "测量值更新策略",
           "restore_state": "重启后恢复状态",
           "reset_timer": "重置计时器（单位：秒，设置为 0 则关闭）",
           "report_unknown": "报告未知设备",
