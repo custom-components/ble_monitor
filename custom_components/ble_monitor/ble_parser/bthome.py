@@ -7,7 +7,7 @@ from typing import Any
 from Crypto.Cipher import AES
 
 from .bthome_const import BUTTON_EVENTS, DIMMER_EVENTS, MEAS_TYPES
-from .helpers import to_mac, to_unformatted_mac
+from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -116,6 +116,8 @@ def parse_bthome_v1(self, data):
         # Non-encrypted BTHome V1 format
         self.firmware = "BTHome V1"
         self.packet_id = None
+        if is_unencrypted_with_key(self, self.mac, self.firmware):
+            return None
     elif self.uuid16 == 0x181E:
         # Encrypted BTHome V1 format
         self.firmware = "BTHome V1 (encrypted)"
@@ -158,6 +160,9 @@ def parse_bthome_v2(self, data):
         return False
 
     payload = data[5:]
+
+    if encryption == 0 and is_unencrypted_with_key(self, self.mac, self.firmware):
+        return None
 
     if encryption == 1:
         try:

@@ -7,7 +7,7 @@ from datetime import timezone
 from Crypto.Cipher import AES
 from homeassistant.util import datetime
 
-from .helpers import to_mac, to_unformatted_mac
+from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1606,6 +1606,13 @@ def parse_xiaomi(self, data: bytes, mac: bytes):
         return None
 
     packet_id = data[8]
+
+    # Drop unencrypted advertisements before they can update the packet id or priority state
+    if (
+        frctrl_is_encrypted == 0
+        and is_unencrypted_with_key(self, mac, "Xiaomi (MiBeacon V" + str(frctrl_version) + ")")
+    ):
+        return None
 
     sinfo = 'MiVer: ' + str(frctrl_version)
     sinfo += ', DevID: ' + hex(device_id) + ' : ' + device_type

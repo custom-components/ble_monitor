@@ -4,7 +4,7 @@ from struct import unpack
 
 from Crypto.Cipher import AES
 
-from .helpers import to_mac, to_unformatted_mac
+from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -101,6 +101,10 @@ def parse_atc(self, data: bytes, mac: bytes):
                 to_mac(mac),
                 data.hex()
             )
+        return None
+
+    # Drop unencrypted formats before they can update the packet id or priority state
+    if msg_length in [19, 17] and is_unencrypted_with_key(self, atc_mac, firmware):
         return None
 
     try:
