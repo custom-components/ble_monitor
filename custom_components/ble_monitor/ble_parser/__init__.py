@@ -94,6 +94,7 @@ class BleParser:
         self.movements_list = {}
         self.adv_priority = {}
         self.no_key_message = []
+        self.unencrypted_message = []
 
     def parse_raw_data(self, data):
         """Parse the raw data."""
