@@ -58,6 +58,32 @@ class TestUnencryptedWithKey:
         assert sensor_msg["firmware"] == "Xiaomi (MiBeacon V5 encrypted)"
         assert sensor_msg["humidity"] == 46.7
 
+    def test_xiaomi_without_object_preserves_state_with_key(self):
+        """An unencrypted report without objects must not suppress an encrypted report."""
+        mac = bytes.fromhex("A4C1380283F4")
+        aeskeys = {mac: bytes.fromhex("e9ea895fac7cca6d30532432a516f3a8")}
+        data = _hci_event(mac, bytes.fromhex("95fe10505b0550") + mac[::-1])
+        encrypted = bytes.fromhex(
+            "043e2a02010000f4830238c1a41e0201061a1695fe58585b0550f4830238c1a495ef58763c26000097e2abb5e2"
+        )
+
+        for has_previous_state in (False, True):
+            ble_parser = BleParser(aeskeys=aeskeys, filter_duplicates=True)
+            if has_previous_state:
+                ble_parser.lpacket_ids[mac] = 0x4F
+                ble_parser.adv_priority[mac] = 19
+            previous_packet_ids = ble_parser.lpacket_ids.copy()
+            previous_priority = ble_parser.adv_priority.copy()
+
+            assert ble_parser.parse_raw_data(data) == (None, None)
+            assert ble_parser.lpacket_ids == previous_packet_ids
+            assert ble_parser.adv_priority == previous_priority
+
+            # Both reports use packet id 0x50; only the encrypted one may update state.
+            sensor_msg, _ = ble_parser.parse_raw_data(encrypted)
+            assert sensor_msg["firmware"] == "Xiaomi (MiBeacon V5 encrypted)"
+            assert sensor_msg["humidity"] == 46.7
+
     def test_atc_unencrypted_ignored_with_key(self):
         """Unencrypted ATC custom advertisement for a device with key, sent from another MAC."""
         mac = bytes.fromhex("A4C1388D18B2")

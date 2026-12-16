@@ -1607,10 +1607,9 @@ def parse_xiaomi(self, data: bytes, mac: bytes):
 
     packet_id = data[8]
 
-    # Drop unencrypted object data before it can update the packet id or priority state
+    # Drop unencrypted advertisements before they can update the packet id or priority state
     if (
-        frctrl_object_include != 0
-        and frctrl_is_encrypted == 0
+        frctrl_is_encrypted == 0
         and is_unencrypted_with_key(self, mac, "Xiaomi (MiBeacon V" + str(frctrl_version) + ")")
     ):
         return None
