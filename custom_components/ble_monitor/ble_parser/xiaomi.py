@@ -4,7 +4,7 @@ import math
 import struct
 from datetime import timezone
 
-from Crypto.Cipher import AES
+from Cryptodome.Cipher import AES
 from homeassistant.util import datetime
 
 from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac

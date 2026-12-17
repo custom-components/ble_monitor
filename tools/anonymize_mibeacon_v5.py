@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 
-from Crypto.Cipher import AES
+from Cryptodome.Cipher import AES
 
 
 @dataclass

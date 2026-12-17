@@ -4,7 +4,7 @@ import struct
 from datetime import datetime, timezone
 from typing import Any
 
-from Crypto.Cipher import AES
+from Cryptodome.Cipher import AES
 
 from .bthome_const import BUTTON_EVENTS, DIMMER_EVENTS, MEAS_TYPES
 from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac

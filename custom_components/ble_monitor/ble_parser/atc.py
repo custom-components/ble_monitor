@@ -2,7 +2,7 @@
 import logging
 from struct import unpack
 
-from Crypto.Cipher import AES
+from Cryptodome.Cipher import AES
 
 from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac
 
