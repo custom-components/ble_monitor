@@ -75,7 +75,7 @@ def parse_inkbird(self, data: bytes, complete_local_name: str, mac: bytes):
                 data.hex()
             )
             return None
-        (temp_1, temp_2) = unpack("<HH", xvalue)
+        (temp_1, temp_2) = unpack("<hh", xvalue)
         result.update(
             {
                 "temperature probe 1": convert_temperature(temp_1),
