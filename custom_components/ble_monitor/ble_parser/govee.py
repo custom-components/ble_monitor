@@ -19,9 +19,10 @@ def decode_temps(packet_value: int) -> float:
 def decode_temps_from_4_bytes(packet_value: int) -> float:
     """Decode temperature values (to one decimal place)."""
     if packet_value & 0x80000000:
-        # Handle freezing temperatures
+        # Handle freezing temperatures: the high bit is a sign flag, the remaining
+        # bits hold the magnitude in the same way as for positive temperatures
         packet_value &= 0x7FFFFFFF
-        return float(int(packet_value / -10000000) / -10)
+        return float(int(packet_value / 1000000) / -10)
     return float(int(packet_value / 1000000) / 10)
 
 
