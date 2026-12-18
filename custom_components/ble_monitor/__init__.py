@@ -3,6 +3,7 @@ import asyncio
 import copy
 import json
 import logging
+import re
 import time
 from functools import partial
 from threading import Thread
@@ -11,6 +12,26 @@ import aioblescan as aiobs
 import janus
 import voluptuous as vol
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
+from homeassistant.const import __version__ as HA_VERSION
+
+MIN_HA_VERSION = (2026, 8, 0)
+
+
+def _check_ha_version(version: str = HA_VERSION) -> None:
+    """Raise a clear error when running on an unsupported Home Assistant version."""
+    match = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", str(version))
+    if not match:
+        return
+    parsed = tuple(int(part or 0) for part in match.groups())
+    if parsed < MIN_HA_VERSION:
+        required = ".".join(str(part) for part in MIN_HA_VERSION)
+        raise ImportError(
+            f"ble_monitor requires Home Assistant {required} or newer (found {version})."
+        )
+
+
+_check_ha_version()
+
 from homeassistant.const import (CONF_DEVICES, CONF_DISCOVERY, CONF_MAC,
                                  CONF_NAME, CONF_TEMPERATURE_UNIT,
                                  CONF_UNIQUE_ID, EVENT_HOMEASSISTANT_STOP)
