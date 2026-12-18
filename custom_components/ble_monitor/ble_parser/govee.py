@@ -16,6 +16,18 @@ def decode_temps(packet_value: int) -> float:
     return float(int(packet_value / 1000) / 10)
 
 
+def decode_battery_error(packet_value: int) -> tuple[int, bool]:
+    """Decode the battery byte, the high bit is set when the sensor reports an error."""
+    return packet_value & 0x7F, bool(packet_value & 0x80)
+
+
+def temp_humi_battery(temp: float, humi: float, batt: int, error: bool) -> dict:
+    """Return the readings, without temperature and humidity in case of a sensor error."""
+    if error:
+        return {"battery": batt}
+    return {"temperature": temp, "humidity": humi, "battery": batt}
+
+
 def decode_temps_from_4_bytes(packet_value: int) -> float:
     """Decode temperature values (to one decimal place)."""
     if packet_value & 0x80000000:
@@ -75,8 +87,8 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         packet = int(packet_5072_5075, 16)
         temp = decode_temps(packet)
         humi = decode_humi(packet)
-        batt = int(data[8])
-        result.update({"temperature": temp, "humidity": humi, "battery": batt})
+        batt, error = decode_battery_error(data[8])
+        result.update(temp_humi_battery(temp, humi, batt, error))
     elif msg_length == 10 and (
         service_class_uuid16 == 0x5106 or (device_id == 0x0001 and local_name.startswith("GVH5106"))
     ):
@@ -98,8 +110,8 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         packet = int(packet_5101_5102, 16)
         temp = decode_temps(packet)
         humi = decode_humi(packet)
-        batt = int(data[9])
-        result.update({"temperature": temp, "humidity": humi, "battery": batt})
+        batt, error = decode_battery_error(data[9])
+        result.update(temp_humi_battery(temp, humi, batt, error))
     elif msg_length == 11 and (
         service_class_uuid16 == 0x5074
         or device_id == 0xEC88
@@ -127,16 +139,10 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         packet = int(packet_5178, 16)
         temp = decode_temps(packet)
         humi = decode_humi(packet)
-        batt = int(data[10])
+        batt, error = decode_battery_error(data[10])
         sensor_id = data[6]
-        result.update(
-            {
-                "temperature": temp,
-                "humidity": humi,
-                "battery": batt,
-                "sensor id": sensor_id
-            }
-        )
+        result.update(temp_humi_battery(temp, humi, batt, error))
+        result.update({"sensor id": sensor_id})
         if sensor_id == 0:
             device_type = "H5178"
         elif sensor_id == 1:

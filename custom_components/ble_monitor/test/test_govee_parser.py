@@ -152,6 +152,32 @@ class TestGovee:
         assert sensor_msg["battery"] == 100
         assert sensor_msg["rssi"] == -77
 
+    def test_Govee_H5075_error(self):
+        """Test Govee H5075 parser with the error bit set in the battery byte."""
+        data_string = "043e2b02010000aabb6138c1a41f0d09475648353037355f43423942030388ec02010509ff88ec0003215de400aa"
+        data = bytes(bytearray.fromhex(data_string))
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["type"] == "H5072/H5075"
+        assert sensor_msg["battery"] == 100
+        assert "temperature" not in sensor_msg
+        assert "humidity" not in sensor_msg
+
+    def test_Govee_H5102_error(self):
+        """Test Govee H5102 parser with the error bit set in the battery byte."""
+        data_string = "043e2b02010000aabb611d12e11f0d09475648353130325f43423942030388ec02010509ff0100010103cb01e4aa"
+        data = bytes(bytearray.fromhex(data_string))
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["type"] == "H5101/H5102/H5177"
+        assert sensor_msg["battery"] == 100
+        assert "temperature" not in sensor_msg
+        assert "humidity" not in sensor_msg
+
     def test_Govee_H5106(self):
         """Test Govee H5106 parser."""
         data_string = "043e46020102018ef1f645b5c63a0201060D09475648353130365f34423939030388EC09ff010001010deeaa6f1aff4c000215494e54454c4c495f524f434b535f48575075f2ff0ccc"
@@ -188,6 +214,21 @@ class TestGovee:
         assert sensor_msg["sensor id"] == 0
         assert sensor_msg["battery"] == 100
         assert sensor_msg["rssi"] == -65
+
+    def test_Govee_H5178_sensor_1_error(self):
+        """Test Govee H5178 outdoor sensor that reports an error (0.0 °C, 99.9 %, battery 228)."""
+        data_string = "043E2B0201000045C5DF38C1A41F0A09423531373843353435030388EC0201050CFF0100010101000" \
+            "3E7E40001BF"
+        data = bytes(bytearray.fromhex(data_string))
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["type"] == "H5178-outdoor"
+        assert sensor_msg["sensor id"] == 1
+        assert sensor_msg["battery"] == 100
+        assert "temperature" not in sensor_msg
+        assert "humidity" not in sensor_msg
 
     def test_Govee_H5178_sensor_1(self):
         """Test Govee H5178 parser."""
