@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Passive BLE Monitor",
+        "description": "Konfiguratu BLE monitorea",
+        "data": {
+          "bt_interface": "Bluetooth interfazearen/egokigailuaren MAC helbidea",
+          "devices": "Gailuak",
+          "discovery": "Aurkitu gailuak eta sentsoreak automatikoki",
+          "period": "Batez bestekoa kalkulatzeko aldia",
+          "log_spikes": "Erregistratu balio-gailurrak",
+          "use_median": "Erabili mediana batez bestekoaren ordez",
+          "measurement_update": "Neurketak eguneratzeko politika",
+          "active_scan": "Erabili eskaneatze aktiboa eskaneatze pasiboaren ordez (bateriari eragiten dio)",
+          "restore_state": "Leheneratu egoera berrabiarazi ondoren",
+          "report_unknown": "Jaso BLE iragarki ezezagunak HAren erregistroan",
+          "bt_auto_restart": "Berrabiarazi automatikoki Bluetooth egokigailua hutsegite bat gertatzean",
+          "hci_inactivity_timeout": "HCI gordinaren jarduerarik ezaren denbora-muga (segundoak, 0 = desaktibatuta)"
+        }
+      },
+      "add_remove_device": {
+        "title": "Gehitu gailua",
+        "data": {
+          "mac": "MAC helbidea",
+          "uuid": "Balizaren UUIDa",
+          "encryption_key": "Zifratze-gakoa",
+          "temperature_unit": "Tenperatura-unitatea [gailuak bidaltzen duen bezala]",
+          "use_median": "Erabili mediana batez bestekoaren ordez",
+          "measurement_update": "Neurketak eguneratzeko politika",
+          "restore_state": "Leheneratu egoera berrabiarazi ondoren",
+          "reset_timer": "Berrezartze-tenporizadorea (segundotan, 0 = desaktibatuta)",
+          "report_unknown": "Jaso BLE iragarki ezezagunak HAren erregistroan",
+          "track_device": "Egin gailuaren jarraipena",
+          "tracker_scan_interval": "Gailu-jarraitzailearen eskaneatze-tartea (segundotan)",
+          "consider_home": "Jarraitzaileak gailua etxean dagoela jotzeko tartea (segundotan)",
+          "delete device": "Ezabatu gailua"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "MAC helbideak 'AA:BB:CC:DD:EE:FF' formatua izan behar du.",
+      "invalid_uuid": "Balizaren UUIDak '00000000-0000-0000-0000-000000000000' formatua izan behar du.",
+      "invalid_key": "Zifratze-gakoak 32 karaktere hamaseitar izan behar ditu (24 Yeelight sentsoreetarako).",
+      "cannot_change_mac": "Ezin da MAC helbidea aldatu.",
+      "cannot_change_uuid": "Ezin da balizaren UUIDa aldatu.",
+      "cannot_delete_device": "Ezin da gailua ezabatu.",
+      "cannot_disable_bt_interface": "Ezin da BT interfazea desgaitu BT interfaze bat edo gehiago hautatuta dauden bitartean. Desautatu BT interfaze guztiak."
+    },
+    "abort": {
+      "single_instance_allowed": "BLE monitorearen konfigurazio bakarra onartzen da."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Passive BLE Monitor-en aukerak",
+        "description": "Eskaneatzea berrabiaraziko da 'BIDALI' sakatu ondoren",
+        "data": {
+          "bt_interface": "Bluetooth interfazearen/egokigailuaren MAC helbidea",
+          "devices": "Gailuak",
+          "discovery": "Aurkitu gailuak eta sentsoreak automatikoki",
+          "period": "Batez bestekoa kalkulatzeko aldia",
+          "log_spikes": "Erregistratu balio-gailurrak",
+          "use_median": "Erabili mediana batez bestekoaren ordez",
+          "measurement_update": "Neurketak eguneratzeko politika",
+          "active_scan": "Erabili eskaneatze aktiboa eskaneatze pasiboaren ordez (bateriari eragiten dio)",
+          "report_unknown": "Jaso BLE iragarki ezezagunak HAren erregistroan",
+          "bt_auto_restart": "Berrabiarazi automatikoki Bluetooth egokigailua hutsegite bat gertatzean",
+          "hci_inactivity_timeout": "HCI gordinaren jarduerarik ezaren denbora-muga (segundoak, 0 = desaktibatuta)",
+          "restore_state": "Leheneratu egoera berrabiarazi ondoren",
+          "not_in_use": "YAML erabiltzen da; aldatu aukerak YAML bidez"
+        }
+      },
+      "add_remove_device": {
+        "title": "Konfiguratu gailua",
+        "data": {
+          "mac": "MAC helbidea",
+          "uuid": "Balizaren UUIDa",
+          "encryption_key": "Zifratze-gakoa (ezarri '-' kentzeko)",
+          "temperature_unit": "Tenperatura-unitatea [gailuak bidaltzen duen bezala]",
+          "use_median": "Erabili mediana batez bestekoaren ordez",
+          "measurement_update": "Neurketak eguneratzeko politika",
+          "restore_state": "Leheneratu egoera berrabiarazi ondoren",
+          "reset_timer": "Berrezartze-tenporizadorea (segundotan, 0 = desaktibatuta)",
+          "report_unknown": "Jaso BLE iragarki ezezagunak HAren erregistroan",
+          "track_device": "Egin gailuaren jarraipena",
+          "tracker_scan_interval": "Gailu-jarraitzailearen eskaneatze-tartea (segundotan)",
+          "consider_home": "Jarraitzaileak gailua etxean dagoela jotzeko tartea (segundotan)",
+          "delete device": "Ezabatu gailua"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "MAC helbideak 'AA:BB:CC:DD:EE:FF' formatua izan behar du.",
+      "invalid_uuid": "Balizaren UUIDak '00000000-0000-0000-0000-000000000000' formatua izan behar du.",
+      "invalid_key": "Zifratze-gakoak 32 karaktere hamaseitar izan behar ditu (24 Yeelight sentsoreetarako).",
+      "cannot_change_mac": "Ezin da MAC helbidea aldatu.",
+      "cannot_change_uuid": "Ezin da balizaren UUIDa aldatu.",
+      "cannot_delete_device": "Ezin da gailua ezabatu.",
+      "cannot_disable_bt_interface": "Ezin da BT interfazea desgaitu BT interfaze bat edo gehiago hautatuta dauden bitartean. Desautatu BT interfaze guztiak."
+    },
+    "abort": {
+      "not_in_use": "BLE monitorea YAML bidez konfiguratu duzu. Aldatu aukerak YAML bidez."
+    }
+  },
+  "services": {
+    "cleanup_entries": {
+      "name": "Garbitu sarrerak",
+      "description": "BLE Monitor integrazioko gailu umezurtzen garbiketa."
+    },
+    "parse_data": {
+      "name": "Analizatu datuak",
+      "description": "HCI pakete gordinen datuak BLE Monitor integraziora bidaltzen ditu.",
+      "fields": {
+        "packet": {
+          "name": "Paketea",
+          "description": "HCI pakete gordinaren datuak, hamaseitarrean."
+        },
+        "gateway_id": {
+          "name": "Atebidearen IDa",
+          "description": "HCI pakete gordinen datuak igortzen dituen atebidearen identifikatzailea (gailu-jarraitzaileetarako soilik)."
+        }
+      }
+    }
+  }
+}
