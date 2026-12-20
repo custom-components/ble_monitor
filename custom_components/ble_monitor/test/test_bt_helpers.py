@@ -38,3 +38,11 @@ def test_hci_get_mac_resets_failed_flag_on_success():
     with patch.object(bt_helpers, "MGMTBluetoothCtl", return_value=ctl):
         assert bt_helpers.hci_get_mac([0]) == {0: "AA:BB:CC:DD:EE:FF"}
     assert bt_helpers.BT_DISCOVERY_FAILED is False
+
+
+def test_reset_bluetooth_logs_instead_of_raising(caplog):
+    """A failed power cycle is logged, it doesn't stop the HCIdump thread."""
+    with patch.object(bt_helpers, "rfkill_list_bluetooth", return_value=(False, False)), \
+            patch.object(bt_helpers.btmgmt_sync, "send", side_effect=UNKNOWN_EVENT):
+        bt_helpers.reset_bluetooth(0)
+    assert "Power cycling Bluetooth adapter hci0 failed" in caplog.text

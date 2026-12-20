@@ -360,8 +360,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     config[CONF_BT_INTERFACE] = bt_mac_list
     _LOGGER.debug("HCI interface is %s", config[CONF_HCI_INTERFACE])
 
-    if BT_DISCOVERY_FAILED:
-        # Don't save the "disable" fallback: the saved adapter may be fine next start
+    if BT_DISCOVERY_FAILED and config_entry.options:
+        # Don't save the "disable" fallback over saved options: the saved adapter may be fine next start
         _LOGGER.debug("Bluetooth discovery failed, keeping the saved options")
     else:
         hass.config_entries.async_update_entry(config_entry, data={}, options=config)

@@ -125,7 +125,15 @@ def hci_get_mac(iface_list=None):
 def reset_bluetooth(hci):
     """Resetting the Bluetooth adapter."""
     _LOGGER.debug("Power cycling Bluetooth adapter hci%i", hci)
+    try:
+        _power_cycle(hci)
+    except (BluetoothSocketError, ValueError) as error:
+        # Raised here it would stop the HCIdump thread; the next scan period tries again
+        _LOGGER.error("Power cycling Bluetooth adapter hci%i failed: %s", hci, error)
 
+
+def _power_cycle(hci):
+    """Power cycle the Bluetooth adapter, raising when mgmt commands fail."""
     soft_block, hard_block = rfkill_list_bluetooth(hci)
     if soft_block is True:
         _LOGGER.warning("Bluetooth adapter hci%i is soft blocked!", hci)
