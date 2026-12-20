@@ -93,9 +93,15 @@ class MGMTBluetoothCtl:
         return False
 
 
+# True when the last hci_get_mac() could not read the adapters (not "none found")
+BT_DISCOVERY_FAILED = False
+
+
 # Bluetooth interfaces available on the system
 def hci_get_mac(iface_list=None):
     """Get dict of available bluetooth interfaces, returns hci and mac."""
+    global BT_DISCOVERY_FAILED  # pylint: disable=global-statement
+    BT_DISCOVERY_FAILED = False
     # Result example: {0: 'F2:67:F3:5B:4D:FC', 1: '00:1A:7D:DA:71:11'}
     try:
         btctl = MGMTBluetoothCtl()
@@ -104,6 +110,7 @@ def hci_get_mac(iface_list=None):
         return {}
     except ValueError as error:
         _LOGGER.warning("Could not read the Bluetooth adapters: %s", error)
+        BT_DISCOVERY_FAILED = True
         return {}
     q_iface_list = iface_list or [0]
     btaddress_dict = {}

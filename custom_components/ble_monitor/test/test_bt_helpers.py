@@ -28,3 +28,13 @@ def test_hci_get_mac_returns_empty_on_unknown_event():
     """The adapter probe at import time never raises on unknown mgmt events."""
     with patch.object(bt_helpers.btmgmt_sync, "send", side_effect=UNKNOWN_EVENT):
         assert bt_helpers.hci_get_mac([0, 1]) == {}
+    assert bt_helpers.BT_DISCOVERY_FAILED is True
+
+
+def test_hci_get_mac_resets_failed_flag_on_success():
+    """A later successful probe clears the failed flag."""
+    bt_helpers.BT_DISCOVERY_FAILED = True
+    ctl = Mock(presented_list={0: "AA:BB:CC:DD:EE:FF"})
+    with patch.object(bt_helpers, "MGMTBluetoothCtl", return_value=ctl):
+        assert bt_helpers.hci_get_mac([0]) == {0: "AA:BB:CC:DD:EE:FF"}
+    assert bt_helpers.BT_DISCOVERY_FAILED is False
