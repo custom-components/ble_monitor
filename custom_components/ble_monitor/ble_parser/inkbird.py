@@ -16,6 +16,16 @@ def convert_temperature(temp):
     return temperature
 
 
+def crc16_modbus(data: bytes) -> int:
+    """CRC-16/MODBUS checksum"""
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc
+
+
 def parse_inkbird(self, data: bytes, complete_local_name: str, mac: bytes):
     """Inkbird parser"""
     msg_length = len(data)
@@ -24,6 +34,9 @@ def parse_inkbird(self, data: bytes, complete_local_name: str, mac: bytes):
     if msg_length == 11 and complete_local_name in ["sps", "tps"]:
         xvalue = data[2:10]
         (temp, hum, probe, modbus, bat) = unpack("<hHBHB", xvalue[0:8])
+        if modbus != crc16_modbus(xvalue[0:5]):
+            _LOGGER.debug("Inkbird data has an invalid checksum. Data: %s", data.hex())
+            return None
 
         if probe == 0:
             result.update({"temperature": temp / 100})
