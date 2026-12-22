@@ -1,4 +1,5 @@
-pytest-homeassistant==2026.11.0
+# Include the Bluetooth versions expected by the shared Home Assistant fixtures.
+pytest-homeassistant[bluetooth]==2026.11.0
 
 # BLE monitor requirements
 pycryptodomex==3.24.2
