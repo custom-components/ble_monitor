@@ -167,3 +167,15 @@ class TestInkbird:
         assert sensor_msg["temperature"] == -18.9
         assert sensor_msg["battery"] == 100
         assert sensor_msg["rssi"] == -73
+
+    def test_inkbird_IBS_TH2_invalid_checksum(self, caplog):
+        """Test Inkbird parser ignores IBS-TH2 data with an invalid checksum."""
+        data_string = "043e1c02010400561d000742491004097470730aff0000ffff9b87000008c5"
+        data = bytes(bytearray.fromhex(data_string))
+
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg is None
+        assert "different probe number" not in caplog.text
