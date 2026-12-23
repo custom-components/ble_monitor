@@ -39,6 +39,21 @@ class TestInkbird:
         assert sensor_msg["temperature probe 2"] == 21.0
         assert sensor_msg["rssi"] == -27
 
+    def test_inkbird_iBBQ_2_probes_one_disconnected(self):
+        """Test Inkbird parser for Inkbird iBBQ with 2 probes, of which one is not connected."""
+        data_string = "043e23020100007bf4abb51434170201060302f0ff0fff000000003414b5abf47bc800f6ffe5"
+        data = bytes(bytearray.fromhex(data_string))
+
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["firmware"] == "Inkbird"
+        assert sensor_msg["type"] == "iBBQ-2"
+        assert sensor_msg["mac"] == "3414B5ABF47B"
+        assert sensor_msg["temperature probe 1"] == 20.0
+        assert sensor_msg["temperature probe 2"] == 0
+
     def test_inkbird_iBBQ_4_probes(self):
         """Test Inkbird parser for Inkbird iBBQ with 4 probes."""
         data_string = "043e27020100001e6771c1e2a81b0201060302f0ff13ff00000000a8e2c171671e0000000000000000c2"
@@ -152,3 +167,15 @@ class TestInkbird:
         assert sensor_msg["temperature"] == -18.9
         assert sensor_msg["battery"] == 100
         assert sensor_msg["rssi"] == -73
+
+    def test_inkbird_IBS_TH2_invalid_checksum(self, caplog):
+        """Test Inkbird parser ignores IBS-TH2 data with an invalid checksum."""
+        data_string = "043e1c02010400561d000742491004097470730aff0000ffff9b87000008c5"
+        data = bytes(bytearray.fromhex(data_string))
+
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg is None
+        assert "different probe number" not in caplog.text

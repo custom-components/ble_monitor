@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Passive BLE Monitor",
+        "description": "Configura el monitor BLE",
+        "data": {
+          "bt_interface": "Dirección MAC de la interfaz/adaptador Bluetooth",
+          "devices": "Dispositivos",
+          "discovery": "Descubrir dispositivos y sensores automáticamente",
+          "period": "Periodo para calcular la media",
+          "log_spikes": "Registrar picos",
+          "use_median": "Usar la mediana en lugar de la media",
+          "measurement_update": "Política de actualización de mediciones",
+          "active_scan": "Usar escaneo activo en lugar de pasivo (afecta a la batería)",
+          "restore_state": "Restaurar el estado tras un reinicio",
+          "report_unknown": "Incluir los anuncios BLE desconocidos en el registro de HA",
+          "bt_auto_restart": "Reiniciar automáticamente el adaptador Bluetooth en caso de fallo",
+          "hci_inactivity_timeout": "Tiempo de espera por inactividad de HCI sin procesar (segundos, 0 = desactivado)"
+        }
+      },
+      "add_remove_device": {
+        "title": "Añadir dispositivo",
+        "data": {
+          "mac": "Dirección MAC",
+          "uuid": "UUID de la baliza",
+          "encryption_key": "Clave de cifrado",
+          "temperature_unit": "Unidad de temperatura [tal como la envía el dispositivo]",
+          "use_median": "Usar la mediana en lugar de la media",
+          "measurement_update": "Política de actualización de mediciones",
+          "restore_state": "Restaurar el estado tras un reinicio",
+          "reset_timer": "Temporizador de restablecimiento (en segundos, 0 = desactivado)",
+          "report_unknown": "Incluir los anuncios BLE desconocidos en el registro de HA",
+          "track_device": "Rastrear dispositivo",
+          "tracker_scan_interval": "Intervalo de escaneo del rastreador de dispositivos (en segundos)",
+          "consider_home": "Intervalo durante el que el rastreador considera que el dispositivo está en casa (en segundos)",
+          "delete device": "Eliminar dispositivo"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "La dirección MAC debe tener el formato 'AA:BB:CC:DD:EE:FF'.",
+      "invalid_uuid": "El UUID de la baliza debe tener el formato '00000000-0000-0000-0000-000000000000'.",
+      "invalid_key": "La clave de cifrado debe tener 32 caracteres hexadecimales (24 para los sensores Yeelight).",
+      "cannot_change_mac": "No se puede cambiar la dirección MAC.",
+      "cannot_change_uuid": "No se puede cambiar el UUID de la baliza.",
+      "cannot_delete_device": "No se puede eliminar el dispositivo.",
+      "cannot_disable_bt_interface": "No se puede deshabilitar la interfaz BT mientras haya una o más interfaces BT seleccionadas. Deselecciona todas las interfaces BT."
+    },
+    "abort": {
+      "single_instance_allowed": "Solo se permite una única configuración del monitor BLE."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de Passive BLE Monitor",
+        "description": "El escaneo se reiniciará después de pulsar 'ENVIAR'",
+        "data": {
+          "bt_interface": "Dirección MAC de la interfaz/adaptador Bluetooth",
+          "devices": "Dispositivos",
+          "discovery": "Descubrir dispositivos y sensores automáticamente",
+          "period": "Periodo para calcular la media",
+          "log_spikes": "Registrar picos",
+          "use_median": "Usar la mediana en lugar de la media",
+          "measurement_update": "Política de actualización de mediciones",
+          "active_scan": "Usar escaneo activo en lugar de pasivo (afecta a la batería)",
+          "report_unknown": "Incluir los anuncios BLE desconocidos en el registro de HA",
+          "bt_auto_restart": "Reiniciar automáticamente el adaptador Bluetooth en caso de fallo",
+          "hci_inactivity_timeout": "Tiempo de espera por inactividad de HCI sin procesar (segundos, 0 = desactivado)",
+          "restore_state": "Restaurar el estado tras un reinicio",
+          "not_in_use": "Se usa YAML; cambia las opciones en YAML"
+        }
+      },
+      "add_remove_device": {
+        "title": "Configurar dispositivo",
+        "data": {
+          "mac": "Dirección MAC",
+          "uuid": "UUID de la baliza",
+          "encryption_key": "Clave de cifrado (introduce '-' para quitarla)",
+          "temperature_unit": "Unidad de temperatura [tal como la envía el dispositivo]",
+          "use_median": "Usar la mediana en lugar de la media",
+          "measurement_update": "Política de actualización de mediciones",
+          "restore_state": "Restaurar el estado tras un reinicio",
+          "reset_timer": "Temporizador de restablecimiento (en segundos, 0 = desactivado)",
+          "report_unknown": "Incluir los anuncios BLE desconocidos en el registro de HA",
+          "track_device": "Rastrear dispositivo",
+          "tracker_scan_interval": "Intervalo de escaneo del rastreador de dispositivos (en segundos)",
+          "consider_home": "Intervalo durante el que el rastreador considera que el dispositivo está en casa (en segundos)",
+          "delete device": "Eliminar dispositivo"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "La dirección MAC debe tener el formato 'AA:BB:CC:DD:EE:FF'.",
+      "invalid_uuid": "El UUID de la baliza debe tener el formato '00000000-0000-0000-0000-000000000000'.",
+      "invalid_key": "La clave de cifrado debe tener 32 caracteres hexadecimales (24 para los sensores Yeelight).",
+      "cannot_change_mac": "No se puede cambiar la dirección MAC.",
+      "cannot_change_uuid": "No se puede cambiar el UUID de la baliza.",
+      "cannot_delete_device": "No se puede eliminar el dispositivo.",
+      "cannot_disable_bt_interface": "No se puede deshabilitar la interfaz BT mientras haya una o más interfaces BT seleccionadas. Deselecciona todas las interfaces BT."
+    },
+    "abort": {
+      "not_in_use": "Has configurado el monitor BLE en YAML. Cambia las opciones en YAML."
+    }
+  },
+  "services": {
+    "cleanup_entries": {
+      "name": "Limpiar entradas",
+      "description": "Limpieza de los dispositivos huérfanos de la integración BLE Monitor."
+    },
+    "parse_data": {
+      "name": "Analizar datos",
+      "description": "Envía datos de paquetes HCI sin procesar a la integración BLE Monitor.",
+      "fields": {
+        "packet": {
+          "name": "Paquete",
+          "description": "Datos del paquete HCI sin procesar, en hexadecimal."
+        },
+        "gateway_id": {
+          "name": "ID de la pasarela",
+          "description": "Identificador de la pasarela que transmite los datos de paquetes HCI sin procesar (solo para rastreadores de dispositivos)."
+        }
+      }
+    }
+  }
+}
