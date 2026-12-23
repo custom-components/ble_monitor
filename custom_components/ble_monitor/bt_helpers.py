@@ -24,6 +24,19 @@ def rfkill_list_bluetooth(hci):
     return soft_block, hard_block
 
 
+def mgmt_send(*args, attempts=3):
+    """Send a BlueZ mgmt command, retrying when btsocket can't parse a reply."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return btmgmt_sync.send(*args)
+        except ValueError as error:
+            # btsocket raises ValueError on mgmt events newer than its enums,
+            # e.g. "47 is not a valid Events". Such events are unrelated to our command.
+            if attempt == attempts:
+                raise
+            _LOGGER.debug("Retrying %s after unknown mgmt data: %s", args[0], error)
+
+
 class MGMTBluetoothCtl:
     """Class to control interfaces using the BlueZ management API"""
 
@@ -32,7 +45,7 @@ class MGMTBluetoothCtl:
         self.mac = None
         self._hci = hci
         self.presented_list = {}
-        idxdata = btmgmt_sync.send('ReadControllerIndexList', None)
+        idxdata = mgmt_send('ReadControllerIndexList', None)
         if idxdata.event_frame.status.value != 0x00:  # 0x00 - Success
             _LOGGER.error(
                 "Unable to get hci controllers index list! Event frame status: %s",
@@ -44,7 +57,7 @@ class MGMTBluetoothCtl:
             return
         hci_idx_list = getattr(idxdata.cmd_response_frame, "controller_index[i]")
         for idx in hci_idx_list:
-            hci_info = btmgmt_sync.send('ReadControllerInformation', idx)
+            hci_info = mgmt_send('ReadControllerInformation', idx)
             _LOGGER.debug(hci_info)
             # bit 9 == LE capability (https://github.com/bluez/bluez/blob/master/doc/mgmt-api.txt)
             bt_le = bool(
@@ -66,7 +79,7 @@ class MGMTBluetoothCtl:
     def powered(self):
         """Powered state of the interface"""
         if self.idx is not None:
-            response = btmgmt_sync.send('ReadControllerInformation', self.idx)
+            response = mgmt_send('ReadControllerInformation', self.idx)
             return response.cmd_response_frame.current_settings.get(
                 btmgmt_protocol.SupportedSettings.Powered
             )
@@ -74,20 +87,30 @@ class MGMTBluetoothCtl:
 
     @powered.setter
     def powered(self, new_state):
-        response = btmgmt_sync.send('SetPowered', self.idx, int(new_state is True))
+        response = mgmt_send('SetPowered', self.idx, int(new_state is True))
         if response.event_frame.status.value == 0x00:  # 0x00 - Success
             return True
         return False
 
 
+# True when the last hci_get_mac() could not read the adapters (not "none found")
+BT_DISCOVERY_FAILED = False
+
+
 # Bluetooth interfaces available on the system
 def hci_get_mac(iface_list=None):
     """Get dict of available bluetooth interfaces, returns hci and mac."""
+    global BT_DISCOVERY_FAILED  # pylint: disable=global-statement
+    BT_DISCOVERY_FAILED = False
     # Result example: {0: 'F2:67:F3:5B:4D:FC', 1: '00:1A:7D:DA:71:11'}
     try:
         btctl = MGMTBluetoothCtl()
     except BluetoothSocketError as error:
         _LOGGER.debug("BluetoothSocketError: %s", error)
+        return {}
+    except ValueError as error:
+        _LOGGER.warning("Could not read the Bluetooth adapters: %s", error)
+        BT_DISCOVERY_FAILED = True
         return {}
     q_iface_list = iface_list or [0]
     btaddress_dict = {}
@@ -102,7 +125,15 @@ def hci_get_mac(iface_list=None):
 def reset_bluetooth(hci):
     """Resetting the Bluetooth adapter."""
     _LOGGER.debug("Power cycling Bluetooth adapter hci%i", hci)
+    try:
+        _power_cycle(hci)
+    except (BluetoothSocketError, ValueError) as error:
+        # Raised here it would stop the HCIdump thread; the next scan period tries again
+        _LOGGER.error("Power cycling Bluetooth adapter hci%i failed: %s", hci, error)
 
+
+def _power_cycle(hci):
+    """Power cycle the Bluetooth adapter, raising when mgmt commands fail."""
     soft_block, hard_block = rfkill_list_bluetooth(hci)
     if soft_block is True:
         _LOGGER.warning("Bluetooth adapter hci%i is soft blocked!", hci)

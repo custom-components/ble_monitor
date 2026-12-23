@@ -20,8 +20,8 @@ from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .ble_parser import BleParser
-from .bt_helpers import (BT_INTERFACES, BT_MULTI_SELECT, DEFAULT_BT_INTERFACE,
-                         reset_bluetooth)
+from .bt_helpers import (BT_DISCOVERY_FAILED, BT_INTERFACES, BT_MULTI_SELECT,
+                         DEFAULT_BT_INTERFACE, reset_bluetooth)
 from .const import (AES128KEY24_REGEX, AES128KEY32_REGEX,
                     AUTO_BINARY_SENSOR_LIST, AUTO_MANUFACTURER_DICT,
                     AUTO_SENSOR_LIST, CONF_ACTIVE_SCAN, CONF_BATT_ENTITIES,
@@ -360,7 +360,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     config[CONF_BT_INTERFACE] = bt_mac_list
     _LOGGER.debug("HCI interface is %s", config[CONF_HCI_INTERFACE])
 
-    hass.config_entries.async_update_entry(config_entry, data={}, options=config)
+    if BT_DISCOVERY_FAILED and config_entry.options:
+        # Don't save the "disable" fallback over saved options: the saved adapter may be fine next start
+        _LOGGER.debug("Bluetooth discovery failed, keeping the saved options")
+    else:
+        hass.config_entries.async_update_entry(config_entry, data={}, options=config)
     _LOGGER.debug("async_setup_entry: %s", config)
 
     UPDATE_UNLISTENER = config_entry.add_update_listener(_async_update_listener)
