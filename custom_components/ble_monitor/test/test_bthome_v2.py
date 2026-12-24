@@ -1221,3 +1221,11 @@ class TestBTHome:
         assert sensor_msg["data"]
         assert sensor_msg["temperature"] == 25.9
         assert sensor_msg["rssi"] == -52
+
+    def test_bthome_v2_packet_id_zero_filters_duplicates(self):
+        """Test that packet id 0 is used to filter duplicates, like any other packet id"""
+        data = bytes.fromhex("043E1802010000A5808FE648540C0201060816D2FC4000003A01CC")
+        ble_parser = BleParser(filter_duplicates=True)
+
+        assert ble_parser.parse_raw_data(data)[0]["packet"] == 0
+        assert ble_parser.parse_raw_data(data) == (None, None)

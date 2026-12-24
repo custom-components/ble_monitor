@@ -334,11 +334,11 @@ def parse_payload(self, payload, sw_version):
         return None
 
     # Check for packet id in payload
-    if result.get("packet"):
+    if "packet" in result:
         self.packet_id = result["packet"]
 
     # Check for duplicate messages
-    if self.packet_id:
+    if self.packet_id is not None:
         try:
             prev_packet = self.lpacket_ids[self.mac]
         except KeyError:

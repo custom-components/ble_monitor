@@ -35,7 +35,7 @@ class TestHolyIOT:
         assert sensor_msg["packet"] == "no packet id"
         assert sensor_msg["data"]
         assert sensor_msg["battery"] == 100
-        assert sensor_msg["pressure"] == 101300
+        assert sensor_msg["pressure"] == 1013
         assert sensor_msg["rssi"] == -52
 
     def test_holyiot_humidity(self):

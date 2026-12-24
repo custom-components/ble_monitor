@@ -143,13 +143,13 @@ def parse_inode(self, data: bytes, mac: bytes):
             result.update({"pressure": pressure})
         if "magnetic field" in measurements:
             magnetic_field = raw_h
-            magnetic_field_direction = data[3] << 4
+            magnetic_field_direction = (data[2] >> 3) & 1
             result.update({
                 "magnetic field": magnetic_field,
                 "magnetic field direction": magnetic_field_direction,
             })
         if "position" in measurements:
-            motion = raw_p & 0x8000
+            motion = raw_p >> 15
             acc_x = adj_acc((raw_p >> 10) & 0x1F)
             acc_y = adj_acc((raw_p >> 5) & 0x1F)
             acc_z = adj_acc(raw_p & 0x1F)

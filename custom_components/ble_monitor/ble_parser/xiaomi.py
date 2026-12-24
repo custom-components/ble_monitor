@@ -188,7 +188,7 @@ def obj0006(xobj):
             result = "match failed"
         elif match_byte == 0x02:
             result = "timeout"
-        elif match_byte == 0x033:
+        elif match_byte == 0x03:
             result = "low quality (too light, fuzzy)"
         elif match_byte == 0x04:
             result = "insufficient area"
