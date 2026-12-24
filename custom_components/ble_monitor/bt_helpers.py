@@ -108,7 +108,7 @@ def hci_get_mac(iface_list=None):
     except BluetoothSocketError as error:
         _LOGGER.debug("BluetoothSocketError: %s", error)
         return {}
-    except ValueError as error:
+    except (NameError, ValueError) as error:  # btsocket raises NameError on a failed command
         _LOGGER.warning("Could not read the Bluetooth adapters: %s", error)
         BT_DISCOVERY_FAILED = True
         return {}
@@ -127,7 +127,7 @@ def reset_bluetooth(hci):
     _LOGGER.debug("Power cycling Bluetooth adapter hci%i", hci)
     try:
         _power_cycle(hci)
-    except (BluetoothSocketError, ValueError) as error:
+    except (BluetoothSocketError, NameError, OSError, ValueError) as error:
         # Raised here it would stop the HCIdump thread; the next scan period tries again
         _LOGGER.error("Power cycling Bluetooth adapter hci%i failed: %s", hci, error)
 

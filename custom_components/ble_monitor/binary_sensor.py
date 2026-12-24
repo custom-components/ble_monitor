@@ -192,64 +192,68 @@ class BLEupdaterBinary:
                         hpriority.remove(entity)
                         entity.async_schedule_update_ha_state(True)
             if data:
-                _LOGGER.debug("Data binary sensor received: %s", data)
-                ble_adv_cnt += 1
-                key = identifier_clean(dict_get_or(data))
-                batt_attr = None
-                device_model = data["type"]
-                firmware = data["firmware"]
-                manufacturer = data["manufacturer"] if "manufacturer" in data else None
-                # migrate to new model/firmware/manufacturer if changed
-                device_model = RENAMED_MODEL_DICT.get(device_model, device_model)
-                firmware = RENAMED_FIRMWARE_DICT.get(firmware, firmware)
-                manufacturer = RENAMED_MANUFACTURER_DICT.get(manufacturer, manufacturer)
-                auto_sensors = set()
-                if device_model in AUTO_MANUFACTURER_DICT:
-                    for measurement in AUTO_BINARY_SENSOR_LIST:
-                        if measurement in data:
-                            auto_sensors.add(measurement)
-                sensors = await async_add_binary_sensor(
-                    key, device_model, firmware, auto_sensors, manufacturer
-                )
-                device_sensors = sensors.keys()
-
-                if data["data"] is False:
-                    data = None
-                    continue
-
-                # battery attribute
-                if device_model in AUTO_MANUFACTURER_DICT or (
-                    device_model in MANUFACTURER_DICT and (
-                        "battery" in MEASUREMENT_DICT[device_model][0]
+                try:
+                    _LOGGER.debug("Data binary sensor received: %s", data)
+                    ble_adv_cnt += 1
+                    key = identifier_clean(dict_get_or(data))
+                    batt_attr = None
+                    device_model = data["type"]
+                    firmware = data["firmware"]
+                    manufacturer = data["manufacturer"] if "manufacturer" in data else None
+                    # migrate to new model/firmware/manufacturer if changed
+                    device_model = RENAMED_MODEL_DICT.get(device_model, device_model)
+                    firmware = RENAMED_FIRMWARE_DICT.get(firmware, firmware)
+                    manufacturer = RENAMED_MANUFACTURER_DICT.get(manufacturer, manufacturer)
+                    auto_sensors = set()
+                    if device_model in AUTO_MANUFACTURER_DICT:
+                        for measurement in AUTO_BINARY_SENSOR_LIST:
+                            if measurement in data:
+                                auto_sensors.add(measurement)
+                    sensors = await async_add_binary_sensor(
+                        key, device_model, firmware, auto_sensors, manufacturer
                     )
-                ):
-                    if "battery" in data:
-                        batt[key] = int(data["battery"])
-                        batt_attr = batt[key]
-                        for entity in sensors.values():
-                            getattr(entity, "_extra_state_attributes")[
-                                ATTR_BATTERY_LEVEL
-                            ] = batt_attr
-                            if entity.pending_update is True:
-                                entity.async_schedule_update_ha_state(False)
-                    else:
-                        try:
-                            batt_attr = batt[key]
-                        except KeyError:
-                            batt_attr = None
+                    device_sensors = sensors.keys()
 
-                # schedule an immediate update of binary sensors
-                for measurement in device_sensors:
-                    if measurement in data:
-                        entity = sensors[measurement]
-                        entity.collect(data, batt_attr)
-                        if entity.pending_update is True:
-                            entity.async_schedule_update_ha_state(True)
-                        elif (
-                            entity.ready_for_update is False and entity.enabled is True
-                        ):
-                            hpriority.append(entity)
-                data = None
+                    if data["data"] is False:
+                        data = None
+                        continue
+
+                    # battery attribute
+                    if device_model in AUTO_MANUFACTURER_DICT or (
+                        device_model in MANUFACTURER_DICT and (
+                            "battery" in MEASUREMENT_DICT[device_model][0]
+                        )
+                    ):
+                        if "battery" in data:
+                            batt[key] = int(data["battery"])
+                            batt_attr = batt[key]
+                            for entity in sensors.values():
+                                getattr(entity, "_extra_state_attributes")[
+                                    ATTR_BATTERY_LEVEL
+                                ] = batt_attr
+                                if entity.pending_update is True:
+                                    entity.async_schedule_update_ha_state(False)
+                        else:
+                            try:
+                                batt_attr = batt[key]
+                            except KeyError:
+                                batt_attr = None
+
+                    # schedule an immediate update of binary sensors
+                    for measurement in device_sensors:
+                        if measurement in data:
+                            entity = sensors[measurement]
+                            entity.collect(data, batt_attr)
+                            if entity.pending_update is True:
+                                entity.async_schedule_update_ha_state(True)
+                            elif (
+                                entity.ready_for_update is False and entity.enabled is True
+                            ):
+                                hpriority.append(entity)
+                    data = None
+                except Exception:  # one bad message must not stop the updater
+                    _LOGGER.exception("Error processing data: %s", data)
+                    data = None
             ts_now = dt.now()
             if ts_now - ts_last < timedelta(seconds=self.period):
                 continue

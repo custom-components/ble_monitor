@@ -122,26 +122,30 @@ class BLEupdaterTracker:
             except asyncio.TimeoutError:
                 pass
             if data:
-                _LOGGER.debug("Data device tracker received: %s", data)
-                ble_adv_cnt += 1
-                key = identifier_clean(dict_get_or(data))
-                # Set up new device tracker when first BLE advertisement is received
-                trackers = await async_add_device_tracker(key)
+                try:
+                    _LOGGER.debug("Data device tracker received: %s", data)
+                    ble_adv_cnt += 1
+                    key = identifier_clean(dict_get_or(data))
+                    # Set up new device tracker when first BLE advertisement is received
+                    trackers = await async_add_device_tracker(key)
 
-                if data["is connected"] is False:
+                    if data["is connected"] is False:
+                        data = None
+                        continue
+
+                    # schedule an immediate update of device tracker
+                    if "is connected" in data:
+                        entity = trackers[0]
+                        entity.data_update(data)
+                        if entity.pending_update is True:
+                            try:
+                                entity.async_schedule_update_ha_state(True)
+                            except AttributeError:
+                                continue
                     data = None
-                    continue
-
-                # schedule an immediate update of device tracker
-                if "is connected" in data:
-                    entity = trackers[0]
-                    entity.data_update(data)
-                    if entity.pending_update is True:
-                        try:
-                            entity.async_schedule_update_ha_state(True)
-                        except AttributeError:
-                            continue
-                data = None
+                except Exception:  # one bad message must not stop the updater
+                    _LOGGER.exception("Error processing data: %s", data)
+                    data = None
             ts_now = dt.now()
             if ts_now - ts_last < timedelta(seconds=self.period):
                 continue

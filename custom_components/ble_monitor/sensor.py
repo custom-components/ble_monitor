@@ -211,91 +211,95 @@ class BLEupdater:
             except asyncio.TimeoutError:
                 pass
             if data:
-                _LOGGER.debug("Data measuring sensor received: %s", data)
-                ble_adv_cnt += 1
-                key = identifier_clean(dict_get_or(data))
-                # the RSSI value will be averaged for all valuable packets
-                if key not in rssi:
-                    rssi[key] = []
-                rssi[key].append(int(data["rssi"]))
-                batt_attr = None
-                device_model = data["type"]
-                firmware = data["firmware"]
-                manufacturer = data["manufacturer"] if "manufacturer" in data else None
-                # migrate to new model/firmware/manufacturer if changed
-                device_model = RENAMED_MODEL_DICT.get(device_model, device_model)
-                firmware = RENAMED_FIRMWARE_DICT.get(firmware, firmware)
-                manufacturer = RENAMED_MANUFACTURER_DICT.get(manufacturer, manufacturer)
-                auto_sensors = set()
-                if device_model in AUTO_MANUFACTURER_DICT:
-                    for measurement in AUTO_SENSOR_LIST:
-                        if measurement in data:
-                            auto_sensors.add(measurement)
-                sensors = await async_add_sensor(
-                    key, device_model, firmware, auto_sensors, manufacturer
-                )
-                device_sensors = sensors.keys()
+                try:
+                    _LOGGER.debug("Data measuring sensor received: %s", data)
+                    ble_adv_cnt += 1
+                    key = identifier_clean(dict_get_or(data))
+                    # the RSSI value will be averaged for all valuable packets
+                    if key not in rssi:
+                        rssi[key] = []
+                    rssi[key].append(int(data["rssi"]))
+                    batt_attr = None
+                    device_model = data["type"]
+                    firmware = data["firmware"]
+                    manufacturer = data["manufacturer"] if "manufacturer" in data else None
+                    # migrate to new model/firmware/manufacturer if changed
+                    device_model = RENAMED_MODEL_DICT.get(device_model, device_model)
+                    firmware = RENAMED_FIRMWARE_DICT.get(firmware, firmware)
+                    manufacturer = RENAMED_MANUFACTURER_DICT.get(manufacturer, manufacturer)
+                    auto_sensors = set()
+                    if device_model in AUTO_MANUFACTURER_DICT:
+                        for measurement in AUTO_SENSOR_LIST:
+                            if measurement in data:
+                                auto_sensors.add(measurement)
+                    sensors = await async_add_sensor(
+                        key, device_model, firmware, auto_sensors, manufacturer
+                    )
+                    device_sensors = sensors.keys()
 
-                if data["data"] is False:
-                    data = None
-                    continue
+                    if data["data"] is False:
+                        data = None
+                        continue
 
-                # battery attribute
-                if "battery" in device_sensors:
-                    if "battery" in data:
-                        if device_model == "CGPR1" and firmware[0:6] == "Xiaomi":
-                            # Workaround to remove the "counter" value in battery advertisements for CGPR1
-                            old_data = batt_cgpr1.copy()
-                            batt_cgpr1.append(data["battery"])
-                            if len(batt_cgpr1) > 5:
-                                batt_cgpr1.pop(0)
-                            if data["battery"] in old_data:
+                    # battery attribute
+                    if "battery" in device_sensors:
+                        if "battery" in data:
+                            if device_model == "CGPR1" and firmware[0:6] == "Xiaomi":
+                                # Workaround to remove the "counter" value in battery advertisements for CGPR1
+                                old_data = batt_cgpr1.copy()
+                                batt_cgpr1.append(data["battery"])
+                                if len(batt_cgpr1) > 5:
+                                    batt_cgpr1.pop(0)
+                                if data["battery"] in old_data:
+                                    batt[key] = int(data["battery"])
+                                    batt_attr = batt[key]
+                                else:
+                                    data.pop("battery")
+                                    try:
+                                        batt_attr = batt[key]
+                                    except KeyError:
+                                        batt_attr = None
+                            else:
                                 batt[key] = int(data["battery"])
                                 batt_attr = batt[key]
-                            else:
-                                data.pop("battery")
-                                try:
-                                    batt_attr = batt[key]
-                                except KeyError:
-                                    batt_attr = None
                         else:
-                            batt[key] = int(data["battery"])
-                            batt_attr = batt[key]
-                    else:
-                        try:
-                            batt_attr = batt[key]
-                        except KeyError:
-                            batt_attr = None
+                            try:
+                                batt_attr = batt[key]
+                            except KeyError:
+                                batt_attr = None
 
-                # store found readings per device
-                for measurement in device_sensors:
-                    if measurement in data:
-                        entity = sensors[measurement]
-                        if device_model in AUTO_MANUFACTURER_DICT:
-                            if entity.update_behavior in ["Instantly", "StateChange"]:
-                                instant_sensors = [measurement]
+                    # store found readings per device
+                    for measurement in device_sensors:
+                        if data.get(measurement) is not None:
+                            entity = sensors[measurement]
+                            if device_model in AUTO_MANUFACTURER_DICT:
+                                if entity.update_behavior in ["Instantly", "StateChange"]:
+                                    instant_sensors = [measurement]
+                                else:
+                                    instant_sensors = []
                             else:
-                                instant_sensors = []
-                        else:
-                            instant_sensors = MEASUREMENT_DICT[device_model][1]
-                        entity.collect(data, period_cnt, batt_attr)
-                        if (
-                            isinstance(entity, MeasuringSensor)
-                            and entity.instant_update
-                            and entity.pending_update is True
-                        ):
-                            await self.async_publish_instant(entity, data["rssi"])
-                        elif (
-                            measurement in instant_sensors
-                            or ts_now - ts_restart < timedelta(seconds=self.period)
-                        ):
-                            # instant measurements and measurements in the first period are updated instantly
-                            if entity.pending_update is True:
-                                if entity.ready_for_update is True:
-                                    entity.rssi_values = rssi[key].copy()
-                                    entity.async_schedule_update_ha_state(True)
-                                    entity.pending_update = False
-                data = None
+                                instant_sensors = MEASUREMENT_DICT[device_model][1]
+                            entity.collect(data, period_cnt, batt_attr)
+                            if (
+                                isinstance(entity, MeasuringSensor)
+                                and entity.instant_update
+                                and entity.pending_update is True
+                            ):
+                                await self.async_publish_instant(entity, data["rssi"])
+                            elif (
+                                measurement in instant_sensors
+                                or ts_now - ts_restart < timedelta(seconds=self.period)
+                            ):
+                                # instant measurements and measurements in the first period are updated instantly
+                                if entity.pending_update is True:
+                                    if entity.ready_for_update is True:
+                                        entity.rssi_values = rssi[key].copy()
+                                        entity.async_schedule_update_ha_state(True)
+                                        entity.pending_update = False
+                    data = None
+                except Exception:  # one bad message must not stop the updater
+                    _LOGGER.exception("Error processing data: %s", data)
+                    data = None
             ts_now = dt.now()
             if ts_now - ts_last_update < timedelta(seconds=self.period):
                 continue
