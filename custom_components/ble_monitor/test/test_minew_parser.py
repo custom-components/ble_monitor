@@ -18,6 +18,7 @@ class TestMinew:
         assert sensor_msg["firmware"] == "Minew"
         assert sensor_msg["type"] == "E9"
         assert sensor_msg["mac"] == "FFEEDDCCBBAA"
+        assert sensor_msg["packet"] == "no packet id"
         assert sensor_msg["data"]
         assert sensor_msg["temperature"] == 25.45
         assert sensor_msg["battery"] == 99
