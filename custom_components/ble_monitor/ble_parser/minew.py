@@ -34,6 +34,7 @@ def parse_minew(self, data: bytes, mac: bytes) -> dict[str, Any] | None:
             "mac": to_unformatted_mac(mac),
             "type": "E9",
             "firmware": "Minew",
+            "packet": "no packet id",
             "temperature": round(temp / 256, 2),
             "battery": battery,
             "data": True,
