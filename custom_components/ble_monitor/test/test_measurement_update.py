@@ -177,6 +177,6 @@ def test_periodic_rounds_mean_and_median():
 
 def test_instant_rounds_calculated_value():
     """Values that are calculated from the raw data are rounded in instant mode."""
-    sensor = make_sensor("instant", [21.350341796875], [-70])
+    sensor = make_sensor("instant", [21.353759765625], [-70])
     asyncio.run(sensor.async_update())
-    assert sensor.native_value == 21.35
+    assert sensor.native_value == 21.354
