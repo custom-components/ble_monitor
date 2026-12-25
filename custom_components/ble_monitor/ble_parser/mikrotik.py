@@ -8,12 +8,9 @@ from .helpers import to_mac, to_unformatted_mac
 _LOGGER = logging.getLogger(__name__)
 
 
-def convert_8_8_to_float(val_1, val_2):
-    """8.8 to float converter"""
-    if val_1 == 0xFF and val_2 == 0xFF:
-        return 0.0
-    else:
-        return val_1 + (val_2 / 256)
+def convert_8_8_to_float(value):
+    """Signed 8.8 fixed point (as signed 16 bit integer) to float converter"""
+    return value / 256
 
 
 def parse_mikrotik(self, data: bytes, mac: bytes):
@@ -27,29 +24,29 @@ def parse_mikrotik(self, data: bytes, mac: bytes):
             version,
             user_data,
             _,
-            acc_x_frac, acc_x,
-            acc_y_frac, acc_y,
-            acc_z_frac, acc_z,
-            temp_frac, temp,
+            acc_x,
+            acc_y,
+            acc_z,
+            temp,
             uptime,
             flags,
             batt
-        ) = unpack("<BBHBBBBBBBbIBB", xvalue)
+        ) = unpack("<BBHhhhhIBB", xvalue)
 
         # Check if the device uses encryption
         is_encrypted = user_data & 1
-        if is_encrypted is True:
+        if is_encrypted:
             _LOGGER.info(
-                "Mikrotik device with MAC address %s uses encryption, which is not supported (yet)"
+                "Mikrotik device with MAC address %s uses encryption, which is not supported (yet). "
                 "Disable encryption if you want to use this device in Home Assistant",
                 to_mac(mac),
             )
             return None
 
-        acceleration_x = convert_8_8_to_float(acc_x, acc_x_frac)
-        acceleration_y = convert_8_8_to_float(acc_y, acc_y_frac)
-        acceleration_z = convert_8_8_to_float(acc_z, acc_z_frac)
-        temperature = convert_8_8_to_float(temp, temp_frac)
+        acceleration_x = convert_8_8_to_float(acc_x)
+        acceleration_y = convert_8_8_to_float(acc_y)
+        acceleration_z = convert_8_8_to_float(acc_z)
+        temperature = convert_8_8_to_float(temp)
 
         reed_switch = flags & 1   # if set to 1, shows that the reed switch was closed at the moment of advertising
         accel_tilt = flags & 2    # if set to 1, shows that the advertisement was sent by tilting the device
