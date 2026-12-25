@@ -368,8 +368,11 @@ class BleParser:
                         # Michelin TMS
                         sensor_data = parse_michelin_tms(self, man_spec_data, mac)
                         break
-                    if comp_id == 0x0001 and data_len in [0x09, 0x0C, 0x22, 0x25]:
-                        # Govee H5101/H5102/H5106/H5177
+                    if comp_id == 0x0001 and (
+                        data_len in [0x09, 0x0C, 0x22, 0x25]
+                        or (data_len == 0x0B and local_name.startswith("GV5140"))
+                    ):
+                        # Govee H5101/H5102/H5106/H5140/H5177
                         sensor_data = parse_govee(self, man_spec_data, service_class_uuid16, local_name, mac)
                         break
                     elif comp_id == 0x004C and man_spec_data[4] == 0x02:

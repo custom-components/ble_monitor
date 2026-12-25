@@ -113,6 +113,14 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         humi = decode_humi(packet)
         batt, error = decode_battery_error(data[9])
         result.update(temp_humi_battery(temp, humi, batt, error))
+    elif msg_length == 12 and device_id == 0x0001 and local_name.startswith("GV5140"):
+        device_type = "H5140"
+        if data[11]:
+            _LOGGER.debug("Govee H5140 reports a sensor error. Data: %s", data.hex())
+            return None
+        packet = int.from_bytes(data[6:9], "big")
+        (co2,) = unpack(">H", data[9:11])
+        result.update({"temperature": decode_temps(packet), "humidity": decode_humi(packet), "co2": co2})
     elif msg_length == 11 and (
         service_class_uuid16 == 0x5074
         or device_id == 0xEC88
