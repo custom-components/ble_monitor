@@ -46,3 +46,18 @@ def test_reset_bluetooth_logs_instead_of_raising(caplog):
             patch.object(bt_helpers.btmgmt_sync, "send", side_effect=UNKNOWN_EVENT):
         bt_helpers.reset_bluetooth(0)
     assert "Power cycling Bluetooth adapter hci0 failed" in caplog.text
+
+
+def test_hci_get_mac_returns_empty_on_failed_command():
+    """btsocket raises NameError when a mgmt command is rejected."""
+    with patch.object(bt_helpers.btmgmt_sync, "send", side_effect=NameError("PermissionDenied")):
+        assert bt_helpers.hci_get_mac([0]) == {}
+    assert bt_helpers.BT_DISCOVERY_FAILED is True
+
+
+@pytest.mark.parametrize("error", [NameError("Busy"), PermissionError("/dev/rfkill")])
+def test_reset_bluetooth_handles_failed_command_and_rfkill(error, caplog):
+    """A rejected mgmt command or unreadable rfkill doesn't stop the HCIdump thread."""
+    with patch.object(bt_helpers, "rfkill_list_bluetooth", side_effect=error):
+        bt_helpers.reset_bluetooth(0)
+    assert "Power cycling Bluetooth adapter hci0 failed" in caplog.text

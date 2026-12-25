@@ -409,8 +409,7 @@ async def async_migrate_entry(hass, config_entry):
         if CONF_BT_AUTO_RESTART not in options:
             options[CONF_BT_AUTO_RESTART] = DEFAULT_BT_AUTO_RESTART
 
-        config_entry.version = 5
-        hass.config_entries.async_update_entry(config_entry, options=options)
+        hass.config_entries.async_update_entry(config_entry, options=options, version=5)
         _LOGGER.info("Migrated config entry to version %d", config_entry.version)
     return True
 
@@ -796,7 +795,7 @@ class HCIdump(Thread):
                                 "HCIdump thread: Trying to power cycle Bluetooth adapter hci%i %s,"
                                 " will try to use it next scan period.",
                                 iface,
-                                BT_INTERFACES[iface],
+                                BT_INTERFACES.get(iface, "(unknown MAC)"),
                             )
                             reset_bluetooth(iface)
                         self.last_bt_reset = ts_now
