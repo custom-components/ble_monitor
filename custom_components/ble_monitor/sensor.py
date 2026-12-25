@@ -9,6 +9,7 @@ from homeassistant.const import (ATTR_BATTERY_LEVEL, CONF_DEVICES, CONF_MAC,
                                  CONF_NAME, CONF_TEMPERATURE_UNIT,
                                  CONF_UNIQUE_ID, MATCH_ALL, UnitOfMass,
                                  UnitOfTemperature)
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import StateType
@@ -417,32 +418,33 @@ class BaseSensor(RestoreSensor, SensorEntity):
     # |  |  |**energy
     # |  |--PowerSensor (Class)
     # |  |  |**power
-    # |  |--ButtonSensor (Class)
-    # |  |  |**button
-    # |  |--DimmerSensor (Class)
-    # |  |  |**dimmer
-    # |  |--SwitchSensor (Class)
-    # |  |  |**one btn switch
-    # |  |  |**two btn switch left
-    # |  |  |**two btn switch right
-    # |  |  |**three btn switch left
-    # |  |  |**three btn switch middle
-    # |  |  |**three btn switch right
-    # |  |  |**four btn switch 1
-    # |  |  |**four btn switch 2
-    # |  |  |**four btn switch 3
-    # |  |  |**four btn switch 4
-    # |  |  |**six btn switch top left
-    # |  |  |**six btn switch top middle
-    # |  |  |**six btn switch top right
-    # |  |  |**six btn switch bottom left
-    # |  |  |**six btn switch bottom middle
-    # |  |  |**six btn switch bottom right
-    # |  |--BaseRemoteSensor (Class)
-    # |  |  |**remote
-    # |  |  |**fan remote
-    # |  |  |**ventilator fan remote
-    # |  |  |**bathroom heater remote
+    # |  |--PressSensor (Class)
+    # |  |  |--ButtonSensor (Class)
+    # |  |  |  |**button
+    # |  |  |--DimmerSensor (Class)
+    # |  |  |  |**dimmer
+    # |  |  |--SwitchSensor (Class)
+    # |  |  |  |**one btn switch
+    # |  |  |  |**two btn switch left
+    # |  |  |  |**two btn switch right
+    # |  |  |  |**three btn switch left
+    # |  |  |  |**three btn switch middle
+    # |  |  |  |**three btn switch right
+    # |  |  |  |**four btn switch 1
+    # |  |  |  |**four btn switch 2
+    # |  |  |  |**four btn switch 3
+    # |  |  |  |**four btn switch 4
+    # |  |  |  |**six btn switch top left
+    # |  |  |  |**six btn switch top middle
+    # |  |  |  |**six btn switch top right
+    # |  |  |  |**six btn switch bottom left
+    # |  |  |  |**six btn switch bottom middle
+    # |  |  |  |**six btn switch bottom right
+    # |  |  |--BaseRemoteSensor (Class)
+    # |  |  |  |**remote
+    # |  |  |  |**fan remote
+    # |  |  |  |**ventilator fan remote
+    # |  |  |  |**bathroom heater remote
     # |  |--VolumeDispensedSensor (Class)
     # |  |  |**volume dispensed port 1
     # |  |  |**volume dispensed port 2
@@ -1125,7 +1127,43 @@ class PowerSensor(InstantUpdateSensor):
         self.pending_update = True
 
 
-class ButtonSensor(InstantUpdateSensor):
+class PressSensor(InstantUpdateSensor):
+    """Base class for sensors that return to no press after the reset timer."""
+
+    def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
+        """Initialize the sensor."""
+        super().__init__(config, key, devtype, firmware, entity_description, manufacturer)
+        self._cancel_reset_timer = None
+
+    @callback
+    def cancel_reset_timer(self):
+        """Cancel the running reset timer."""
+        if self._cancel_reset_timer is not None:
+            self._cancel_reset_timer()
+            self._cancel_reset_timer = None
+
+    @callback
+    def reset_state(self, event=None):
+        """Reset state of the sensor."""
+        self._cancel_reset_timer = None
+        self._state = "no press"
+        self.async_write_ha_state()
+
+    async def async_update(self):
+        """Update sensor state and attributes and restart the reset timer."""
+        await super().async_update()
+        self.cancel_reset_timer()
+        if self._reset_timer > 0:
+            _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
+            self._cancel_reset_timer = async_call_later(self.hass, self._reset_timer, self.reset_state)
+
+    async def async_will_remove_from_hass(self):
+        """Handle entity which will be removed."""
+        self.cancel_reset_timer()
+        await super().async_will_remove_from_hass()
+
+
+class ButtonSensor(PressSensor):
     """Representation of a Button sensor."""
 
     def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
@@ -1147,23 +1185,8 @@ class ButtonSensor(InstantUpdateSensor):
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
 
-    def reset_state(self, event=None):
-        """Reset state of the sensor."""
-        self._state = "no press"
-        self.schedule_update_ha_state(False)
 
-    async def async_update(self):
-        """Update."""
-        if self.rssi_values:
-            self._extra_state_attributes["rssi"] = round(sts.mean(self.rssi_values))
-        if self._reset_timer > 0:
-            _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
-            async_call_later(self.hass, self._reset_timer, self.reset_state)
-        self.rssi_values.clear()
-        self.pending_update = False
-
-
-class DimmerSensor(InstantUpdateSensor):
+class DimmerSensor(PressSensor):
     """Representation of a Dimmer sensor."""
 
     def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
@@ -1189,23 +1212,8 @@ class DimmerSensor(InstantUpdateSensor):
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
 
-    def reset_state(self, event=None):
-        """Reset state of the sensor."""
-        self._state = "no press"
-        self.schedule_update_ha_state(False)
 
-    async def async_update(self):
-        """Update."""
-        if self.rssi_values:
-            self._extra_state_attributes["rssi"] = round(sts.mean(self.rssi_values))
-        if self._reset_timer > 0:
-            _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
-            async_call_later(self.hass, self._reset_timer, self.reset_state)
-        self.rssi_values.clear()
-        self.pending_update = False
-
-
-class SwitchSensor(InstantUpdateSensor):
+class SwitchSensor(PressSensor):
     """Representation of a Switch sensor."""
 
     def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
@@ -1234,23 +1242,8 @@ class SwitchSensor(InstantUpdateSensor):
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
 
-    def reset_state(self, event=None):
-        """Reset state of the sensor."""
-        self._state = "no press"
-        self.schedule_update_ha_state(False)
 
-    async def async_update(self):
-        """Update."""
-        if self.rssi_values:
-            self._extra_state_attributes["rssi"] = round(sts.mean(self.rssi_values))
-        if self._reset_timer > 0:
-            _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
-            async_call_later(self.hass, self._reset_timer, self.reset_state)
-        self.rssi_values.clear()
-        self.pending_update = False
-
-
-class BaseRemoteSensor(InstantUpdateSensor):
+class BaseRemoteSensor(PressSensor):
     """Representation of a Remote sensor."""
 
     def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
@@ -1275,21 +1268,6 @@ class BaseRemoteSensor(InstantUpdateSensor):
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
-
-    def reset_state(self, event=None):
-        """Reset state of the sensor."""
-        self._state = "no press"
-        self.schedule_update_ha_state(False)
-
-    async def async_update(self):
-        """Update."""
-        if self.rssi_values:
-            self._extra_state_attributes["rssi"] = round(sts.mean(self.rssi_values))
-        if self._reset_timer > 0:
-            _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
-            async_call_later(self.hass, self._reset_timer, self.reset_state)
-        self.rssi_values.clear()
-        self.pending_update = False
 
 
 class VolumeDispensedSensor(InstantUpdateSensor):
