@@ -331,8 +331,8 @@ class BleParser:
                             # UUID16 = Google (used by KKM)
                             sensor_data = parse_kkm(self, service_data, mac)
                             break
-                        elif len(service_data) >= 23:
-                            # UUID16 = Google (used by Ruuvitag V2/V4)
+                        elif len(service_data) >= 23 and service_data[4] == 0x10:
+                            # UUID16 = Google (Eddystone-URL, used by Ruuvitag V2/V4)
                             sensor_data = parse_ruuvitag(self, service_data, mac)
                             break
                     elif uuid16 == 0xFFE1:
