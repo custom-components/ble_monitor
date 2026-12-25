@@ -2,7 +2,7 @@
 manufacturer: Linptech
 name: Temperature Humidity Sensor KS2
 model: KS2BB
-image:
+image: Linptech_KS2BB.png
 physical_description:
 broadcasted_properties:
   - temperature
