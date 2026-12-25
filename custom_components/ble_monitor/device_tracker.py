@@ -190,6 +190,8 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
         """Handle entity which will be added."""
         _LOGGER.debug("async_added_to_hass called for %s", self.name)
         await super().async_added_to_hass()
+        # The entity is removed and added again when its entity id is changed
+        self.schedule_recheck()
         # Restore the old state if available
         if self._restore_state is False:
             self.ready_for_update = True
@@ -203,6 +205,7 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
             self._extra_state_attributes["last_seen"] = dt.parse_datetime(
                 old_state.attributes["last_seen"]
             )
+            self.schedule_recheck()
 
         restore_attr = RESTORE_ATTRIBUTES + ['mac_address' if self.is_beacon else 'uuid']
 

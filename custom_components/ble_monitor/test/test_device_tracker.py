@@ -1,9 +1,16 @@
 """Tests for the device tracker."""
 from datetime import timedelta
 
+import pytest
+from ble_monitor.const import DOMAIN
 from ble_monitor.device_tracker import BleScannerEntity
-from pytest_homeassistant.common import (async_capture_events,
-                                         async_fire_time_changed)
+from homeassistant.core import State
+from homeassistant.helpers import entity_registry
+from homeassistant.util import dt
+from pytest_homeassistant.common import (MockEntityPlatform,
+                                         async_capture_events,
+                                         async_fire_time_changed,
+                                         mock_restore_cache)
 
 MAC = "AABBCCDDEEFF"
 CONFIG = {
@@ -78,3 +85,45 @@ async def test_early_recheck_is_repeated(hass, freezer):
     assert hass.states.get(tracker.entity_id).state == "home"
     await wait(hass, freezer, 2)
     assert hass.states.get(tracker.entity_id).state == "not_home"
+
+
+async def add_tracker(hass, restore_state):
+    """Add a tracker to Home Assistant."""
+    tracker = BleScannerEntity({**CONFIG, "restore_state": restore_state}, MAC)
+    # Trackers are disabled by default
+    entity_registry.async_get(hass).async_get_or_create(
+        "device_tracker", DOMAIN, tracker.unique_id, suggested_object_id="test", disabled_by=None
+    )
+    await MockEntityPlatform(
+        hass, domain="device_tracker", platform_name=DOMAIN
+    ).async_add_entities([tracker])
+    return tracker
+
+
+async def test_restored_tracker_goes_away(hass, freezer):
+    """A restored tracker goes away when the device is not seen after a restart."""
+    last_seen = dt.now() - timedelta(seconds=60)
+    mock_restore_cache(hass, [State("device_tracker.test", "home", {"last_seen": last_seen.isoformat()})])
+    await add_tracker(hass, True)
+
+    await wait(hass, freezer, 110)
+    assert hass.states.get("device_tracker.test").state == "home"
+    await wait(hass, freezer, 11)
+    assert hass.states.get("device_tracker.test").state == "not_home"
+
+
+@pytest.mark.parametrize("restore_state", [True, False])
+async def test_renamed_tracker_goes_away(hass, freezer, restore_state):
+    """A tracker still goes away when its entity id is changed."""
+    tracker = await add_tracker(hass, restore_state)
+    tracker.data_update({"mac": MAC, "rssi": -50, "local_name": ""})
+    await tracker.async_update_ha_state(True)
+
+    await wait(hass, freezer, 60)
+    entity_registry.async_get(hass).async_update_entity(
+        "device_tracker.test", new_entity_id="device_tracker.renamed"
+    )
+    await wait(hass, freezer, 110)
+    assert hass.states.get("device_tracker.renamed").state == "home"
+    await wait(hass, freezer, 11)
+    assert hass.states.get("device_tracker.renamed").state == "not_home"
