@@ -567,7 +567,9 @@ class BleParser:
                         sensor_data = parse_govee(self, man_spec_data, service_class_uuid16, local_name, mac)
                         break
                     elif service_class_uuid16 == 0xF0FF:
-                        if comp_id in [0x0010, 0x0011, 0x0015, 0x0018, 0x001B] and data_len in [0x15, 0x17]:
+                        if (
+                            comp_id in [0x0010, 0x0011, 0x0015, 0x0018, 0x001B] and data_len in [0x15, 0x17]
+                        ) or (comp_id in [0x0019, 0x8019] and data_len == 0x17):
                             # Thermobeacon
                             sensor_data = parse_thermobeacon(self, man_spec_data, mac)
                             break

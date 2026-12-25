@@ -849,6 +849,17 @@ SENSOR_TYPES: tuple[BLEMonitorSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     BLEMonitorSensorEntityDescription(
+        key="humidity probe 1",
+        sensor_class="HumiditySensor",
+        update_behavior="Averaging",
+        name="ble humidity probe 1",
+        unique_id="h_probe_1_",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=SensorDeviceClass.HUMIDITY,
+        suggested_display_precision=1,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    BLEMonitorSensorEntityDescription(
         key="cypress humidity",
         sensor_class="HumiditySensor",
         update_behavior="Averaging",
@@ -2508,6 +2519,7 @@ AUTO_MANUFACTURER_DICT = {
     'RS1BB'                   : 'Linptech',
     'ES3'                     : 'Linptech',
 	'TMS'                     : 'Michelin',
+    'THB1'                    : 'Vivosun',
 }
 
 
@@ -2577,6 +2589,7 @@ AUTO_SENSOR_LIST = [
     "grey tank",
     "gyroscope",
     "humidity",
+    "humidity probe 1",
     "illuminance",
     "impedance",
     "lpg tank",
