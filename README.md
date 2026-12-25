@@ -64,6 +64,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - Thermobeacon (Thermoplus, Brifit, Oria)
 - Thermopro
 - Tilt
+- UNI-T
 - Xiaogui (Scale)
 - Xiaomi (MiBand)
 - Xiaomi (MiBeacon sensors)
