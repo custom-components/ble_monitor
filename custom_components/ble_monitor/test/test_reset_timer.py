@@ -6,6 +6,7 @@ from ble_monitor.const import DOMAIN, SENSOR_TYPES
 from ble_monitor.sensor import (BaseRemoteSensor, ButtonSensor, DimmerSensor,
                                 SwitchSensor)
 from homeassistant.const import CONF_DEVICES
+from homeassistant.helpers import entity_registry
 from pytest_homeassistant.common import (MockEntityPlatform,
                                          async_fire_time_changed)
 
@@ -105,3 +106,17 @@ async def test_refresh_does_not_restart_reset_timer(hass, freezer, sensor_class,
     assert hass.states.get(sensor.entity_id).state == pressed
     await wait(hass, freezer, 10)
     assert hass.states.get(sensor.entity_id).state == "no press"
+
+
+@pytest.mark.parametrize("sensor_class, key, data, pressed", SENSORS)
+async def test_renamed_sensor_is_reset(hass, freezer, sensor_class, key, data, pressed):
+    """A press is still reset in time when the entity id is changed."""
+    sensor = await add_sensor(hass, sensor_class, key, 35)
+
+    await press(hass, sensor, data)
+    await wait(hass, freezer, 20)
+    entity_registry.async_get(hass).async_update_entity(sensor.entity_id, new_entity_id="sensor.renamed")
+    await wait(hass, freezer, 10)
+    assert hass.states.get("sensor.renamed").state == pressed
+    await wait(hass, freezer, 10)
+    assert hass.states.get("sensor.renamed").state == "no press"

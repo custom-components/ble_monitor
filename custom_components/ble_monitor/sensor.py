@@ -1134,7 +1134,22 @@ class PressSensor(InstantUpdateSensor):
         """Initialize the sensor."""
         super().__init__(config, key, devtype, firmware, entity_description, manufacturer)
         self._cancel_reset_timer = None
+        self._reset_time = None
         self._new_press = False
+
+    async def async_added_to_hass(self):
+        """Handle entity which will be added."""
+        await super().async_added_to_hass()
+        # The entity is removed and added again when its entity id is changed
+        if self._reset_time is not None:
+            self.start_reset_timer()
+
+    @callback
+    def start_reset_timer(self):
+        """Start the timer for the remaining time until the reset."""
+        self.cancel_reset_timer()
+        remaining = (self._reset_time - dt.utcnow()).total_seconds()
+        self._cancel_reset_timer = async_call_later(self.hass, max(remaining, 0), self.reset_state)
 
     @callback
     def cancel_reset_timer(self):
@@ -1147,6 +1162,7 @@ class PressSensor(InstantUpdateSensor):
     def reset_state(self, event=None):
         """Reset state of the sensor."""
         self._cancel_reset_timer = None
+        self._reset_time = None
         self._state = "no press"
         self.async_write_ha_state()
 
@@ -1156,10 +1172,10 @@ class PressSensor(InstantUpdateSensor):
         if not self._new_press:
             return
         self._new_press = False
-        self.cancel_reset_timer()
         if self._reset_timer > 0:
             _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
-            self._cancel_reset_timer = async_call_later(self.hass, self._reset_timer, self.reset_state)
+            self._reset_time = dt.utcnow() + timedelta(seconds=self._reset_timer)
+            self.start_reset_timer()
 
     async def async_will_remove_from_hass(self):
         """Handle entity which will be removed."""
