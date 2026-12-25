@@ -92,3 +92,16 @@ async def test_reset_timer_is_cancelled_on_removal(hass, freezer, sensor_class, 
     await sensor.async_remove()
     await wait(hass, freezer, 40)
     assert sensor.native_value == pressed
+
+
+@pytest.mark.parametrize("sensor_class, key, data, pressed", SENSORS)
+async def test_refresh_does_not_restart_reset_timer(hass, freezer, sensor_class, key, data, pressed):
+    """A refresh without a new press doesn't restart the countdown."""
+    sensor = await add_sensor(hass, sensor_class, key, 35)
+
+    await press(hass, sensor, data)
+    await wait(hass, freezer, 30)
+    await sensor.async_update_ha_state(True)
+    assert hass.states.get(sensor.entity_id).state == pressed
+    await wait(hass, freezer, 10)
+    assert hass.states.get(sensor.entity_id).state == "no press"

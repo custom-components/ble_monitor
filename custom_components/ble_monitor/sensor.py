@@ -1134,6 +1134,7 @@ class PressSensor(InstantUpdateSensor):
         """Initialize the sensor."""
         super().__init__(config, key, devtype, firmware, entity_description, manufacturer)
         self._cancel_reset_timer = None
+        self._new_press = False
 
     @callback
     def cancel_reset_timer(self):
@@ -1150,8 +1151,11 @@ class PressSensor(InstantUpdateSensor):
         self.async_write_ha_state()
 
     async def async_update(self):
-        """Update sensor state and attributes and restart the reset timer."""
+        """Update sensor state and attributes and restart the reset timer after a new press."""
         await super().async_update()
+        if not self._new_press:
+            return
+        self._new_press = False
         self.cancel_reset_timer()
         if self._reset_timer > 0:
             _LOGGER.debug("Reset timer is set to: %i seconds", self._reset_timer)
@@ -1183,6 +1187,7 @@ class ButtonSensor(PressSensor):
         )
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
+        self._new_press = True
         self.pending_update = True
 
 
@@ -1210,6 +1215,7 @@ class DimmerSensor(PressSensor):
         self._extra_state_attributes["last_type_of_press"] = data[self._dimmer]
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
+        self._new_press = True
         self.pending_update = True
 
 
@@ -1240,6 +1246,7 @@ class SwitchSensor(PressSensor):
         self._extra_state_attributes["last_press"] = self._state
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
+        self._new_press = True
         self.pending_update = True
 
 
@@ -1267,6 +1274,7 @@ class BaseRemoteSensor(PressSensor):
         self._extra_state_attributes["last_type_of_press"] = data["button"]
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
+        self._new_press = True
         self.pending_update = True
 
 
