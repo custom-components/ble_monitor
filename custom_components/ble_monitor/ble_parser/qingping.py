@@ -23,7 +23,7 @@ def parse_qingping(self, data: bytes, mac: bytes):
             device_type = "CGDK2"
         elif device_id == 0x12:
             device_type = "CGPR1"
-        elif device_id == 0x18:
+        elif device_id in [0x18, 0x26]:
             device_type = "CGP23W"
         elif device_id == 0x0C:
             device_type = "CGD1"

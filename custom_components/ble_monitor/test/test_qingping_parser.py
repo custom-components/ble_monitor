@@ -98,6 +98,18 @@ class TestQingping:
         assert sensor_msg["pressure"] == 1009.8
         assert sensor_msg["rssi"] == -47
 
+    def test_qingping_CGP23W_new_device_id(self):
+        """Test Qingping parser for CGP23W with device id 0x26."""
+        data = bytes.fromhex("043E25020100009E9388342D58191816CDFD8A269E9388342D580104F600640202016407023326C4")
+        sensor_msg, _ = BleParser().parse_raw_data(data)
+
+        assert sensor_msg["type"] == "CGP23W"
+        assert sensor_msg["mac"] == "582D3488939E"
+        assert sensor_msg["temperature"] == 24.6
+        assert sensor_msg["humidity"] == 61.2
+        assert sensor_msg["battery"] == 100
+        assert sensor_msg["pressure"] == 977.9
+
     def test_qingping_CGPR1_1(self):
         """Test Qingping parser for CGPR1 (illuminance)."""
         data_string = "043E2702010000005E60342D581B0201061716CDFD0812005E60342D580201640F011C09048B090000AF"
