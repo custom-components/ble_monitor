@@ -360,7 +360,19 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
     def recheck_state(self, event=None):
         """Recheck state of the tracker after the consider home interval."""
         self._cancel_recheck = None
+        # check again if the timer was slightly too early
+        self.schedule_recheck()
         self.async_write_ha_state()
+
+    @callback
+    def schedule_recheck(self):
+        """Schedule a recheck at the end of the consider home interval."""
+        self.cancel_recheck()
+        if self.is_connected:
+            remaining = self._last_seen + timedelta(seconds=self._consider_home) - dt.now()
+            self._cancel_recheck = async_call_later(
+                self.hass, max(remaining.total_seconds(), 0), self.recheck_state
+            )
 
     @callback
     def cancel_recheck(self):
@@ -377,5 +389,4 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
     async def async_update(self):
         """Update tracker state and attribute."""
         self._state = self.state
-        self.cancel_recheck()
-        self._cancel_recheck = async_call_later(self.hass, self._consider_home, self.recheck_state)
+        self.schedule_recheck()
