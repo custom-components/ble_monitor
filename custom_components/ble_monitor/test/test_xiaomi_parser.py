@@ -15,6 +15,7 @@ from ble_monitor.ble_parser.xiaomi import (obj4e0c, obj4e0d, obj4e0e, obj4e16,
 from ble_monitor.const import (BINARY_SENSOR_TYPES, MANUFACTURER_DICT,
                                MEASUREMENT_DICT, SENSOR_TYPES)
 from ble_monitor.sensor import StateChangedSensor
+from Cryptodome.Cipher import AES
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfTime
 
@@ -240,6 +241,36 @@ class TestXiaomi:
             assert fn(bytes.fromhex("01"), "KS1BP") == {
                 "four btn switch 1": "toggle", "button switch": press
             }
+            assert fn(b"", "KS1") == {}
+
+    @pytest.mark.parametrize("payload, expected", [
+        ("0C5600", {"one btn switch": "toggle", "button switch": "single press"}),
+        ("0D5600", {"one btn switch": "toggle", "button switch": "double press"}),
+        ("0E5600", {"one btn switch": "toggle", "button switch": "long press"}),
+        ("0148040000F441", {"temperature": 30.5}),
+        ("02480135", {"humidity": 53}),
+        ("03500164", {"battery": 100}),
+    ])
+    @pytest.mark.parametrize("mac_included", [True, False])
+    def test_Xiaomi_KS2BB(self, payload, expected, mac_included):
+        """Test Xiaomi parser for KS2BB, which sends messages with and without its MAC address."""
+        key = bytes(range(16))
+        mac = bytes.fromhex("A4C138010203")
+        header = bytes.fromhex("58590B5201" if mac_included else "48590B5201")
+        counter = bytes.fromhex("9A0000")
+        cipher = AES.new(key, AES.MODE_CCM, nonce=mac[::-1] + header[2:] + counter, mac_len=4)
+        cipher.update(b"\x11")
+        encrypted, token = cipher.encrypt_and_digest(bytes.fromhex(payload))
+        service_data = b"\x16\x95\xfe" + header + (mac[::-1] if mac_included else b"") + encrypted + counter + token
+        adv = bytes([len(service_data)]) + service_data
+        report = b"\x02\x01\x00\x00" + mac[::-1] + bytes([len(adv)]) + adv + b"\xc4"
+        sensor_msg, _ = BleParser(aeskeys={mac: key}).parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)
+
+        assert sensor_msg["type"] == "KS2BB"
+        assert sensor_msg["data"]
+        assert expected.items() <= sensor_msg.items()
+        measurements = MEASUREMENT_DICT["KS2BB"]
+        assert set(expected) - {"button switch"} <= {*measurements[0], *measurements[1]}
 
     def test_Xiaomi_LYWSDCGQ(self):
         """Test Xiaomi parser for LYWSDCGQ."""
