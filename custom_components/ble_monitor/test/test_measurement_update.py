@@ -159,3 +159,24 @@ def test_periodic_retains_mean_behavior():
     asyncio.run(sensor.async_update())
     assert sensor.native_value == 17.03
     assert sensor._extra_state_attributes["rssi"] == -72
+
+
+def test_periodic_rounds_mean_and_median():
+    """The mean and median don't get more decimals than a sensor can have."""
+    sensor = make_sensor("periodic", [20.1, 20.2, 20.2], [-70])
+    asyncio.run(sensor.async_update())
+    assert sensor.native_value == 20.167
+    assert sensor._extra_state_attributes["mean"] == 20.167
+
+    sensor = make_sensor("periodic", [1.001, 1.004], [-70])
+    sensor._use_median = True
+    asyncio.run(sensor.async_update())
+    assert sensor.native_value == round(1.0025, 3)
+    assert sensor._extra_state_attributes["median"] == round(1.0025, 3)
+
+
+def test_instant_rounds_calculated_value():
+    """Values that are calculated from the raw data are rounded in instant mode."""
+    sensor = make_sensor("instant", [21.350341796875], [-70])
+    asyncio.run(sensor.async_update())
+    assert sensor.native_value == 21.35
