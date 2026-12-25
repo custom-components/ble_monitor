@@ -725,6 +725,26 @@ class TestXiaomi:
         assert sensor_msg["humidity"] == 39
         assert sensor_msg["rssi"] == -58
 
+    def test_Xiaomi_MJWSD06MMC_alternate_id(self):
+        """Recognize the 0x5BEA advertisements reported in issue #1559."""
+        parser = BleParser()
+        mac = bytes.fromhex("A4C13846A433")
+        encrypted = bytes.fromhex("191695fe5859ea5bd733a44638c1a445691b6c060000b054c2d3")
+        presence_only = bytes.fromhex("0e1695fe1059ea5bde33a44638c1a4")
+
+        sensor, _ = parser.parse_advertisement(mac, -58, service_data_list=[encrypted])
+
+        assert sensor["type"] == "MJWSD06MMC"
+        assert sensor["mac"] == "A4C13846A433"
+        assert sensor["packet"] == 0xD7
+        assert sensor["firmware"] == "Xiaomi (MiBeacon V5 encrypted)"
+        assert sensor["data"] is False
+
+        sensor, _ = parser.parse_advertisement(mac, -58, service_data_list=[presence_only])
+
+        assert sensor is None
+        assert parser.lpacket_ids[mac] == 0xDE
+
     def test_Xiaomi_MJWSD07MMC(self):
         """Test Xiaomi parser for MJWSD07MMC with encryption."""
         self.aeskeys = {}
