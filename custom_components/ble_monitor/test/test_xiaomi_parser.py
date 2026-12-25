@@ -1760,3 +1760,34 @@ class TestXiaomi:
         assert sensor_msg["motion timer"] == 1
         assert sensor_msg["illuminance"] == 51.0
         assert sensor_msg["rssi"] == -52
+
+    @pytest.mark.parametrize("mac, aeskey, service_data, weight", [
+        (
+            "D07B6F27D729", "653b1b10e1cb35e4ac5e60fa45f3bf29",
+            "4859044c019a80a275939010f0abc4fadc0600003d29c044", 62.25,
+        ),
+        (
+            "D07B6F391FBC", "20de8dcdeec1f7f748cd481e196cfb9f",
+            "4859364d7c3c4c1c3d12a3618cd4bc739c310000c1e68875", 103.4,
+        ),
+    ])
+    def test_Xiaomi_MJTZC02YM(self, mac, aeskey, service_data, weight):
+        """Test Xiaomi parser for MJTZC02YM (Smart Scale S200), with data from the tests of xiaomi-ble."""
+        mac_bytes = bytes.fromhex(mac)
+        payload = bytes.fromhex("1b1695fe" + service_data)
+        report = b"\x02\x01\x00\x00" + mac_bytes[::-1] + bytes([len(payload)]) + payload + b"\xc4"
+        ble_parser = BleParser(aeskeys={mac_bytes: bytes.fromhex(aeskey)})
+        sensor_msg, _ = ble_parser.parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)
+
+        assert sensor_msg["firmware"] == "Xiaomi (MiBeacon V5 encrypted)"
+        assert sensor_msg["type"] == "MJTZC02YM"
+        assert sensor_msg["mac"] == mac
+        assert sensor_msg["data"]
+        assert sensor_msg["weight"] == weight
+        assert sensor_msg["profile id"] == 1
+        assert sensor_msg["rssi"] == -60
+
+    def test_obj4e16_MJTZC02YM(self):
+        """obj4e16: no weight for MJTZC02YM if the weight is zero or the length is invalid."""
+        assert obj4e16(bytes.fromhex("010000000000000000"), "MJTZC02YM") == {}
+        assert obj4e16(bytes.fromhex("01"), "MJTZC02YM") == {}

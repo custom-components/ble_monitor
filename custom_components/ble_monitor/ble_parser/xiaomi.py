@@ -90,6 +90,10 @@ XIAOMI_TYPE_DICT = {
     0x3E17: "KS1BP",
     0x520B: "KS2BB",
     0x3BD5: "MJTZC01YM",
+    0x45C9: "MJTZC02YM",
+    0x4C04: "MJTZC02YM",
+    0x4D36: "MJTZC02YM",
+    0x4DCB: "MJTZC02YM",
     0x50FB: "ES3",
     0x5DB1: "MBS17",
     0x64C5: "PTX-F1-Display"
@@ -1221,8 +1225,16 @@ def obj4e0e(xobj, device_type):
     return result
 
 
-def obj4e16(xobj):
-    """Bed occupancy"""
+def obj4e16(xobj, device_type=None):
+    """Bed occupancy or weight (MJTZC02YM)"""
+    if device_type == "MJTZC02YM":
+        if len(xobj) != 9:
+            return {}
+        (profile_id, weight, _) = struct.unpack("<BII", xobj)
+        if weight == 0:
+            return {}
+        return {"weight": weight / 100, "profile id": profile_id}
+
     event = xobj[0]
     if event == 1:
         return {"bed occupancy": 1}
@@ -1774,6 +1786,7 @@ def parse_xiaomi(self, data: bytes, mac: bytes):
                         "0x4e0c",
                         "0x4e0d",
                         "0x4e0e",
+                        "0x4e16",
                         "0x560c",
                         "0x560d",
                         "0x560e",
