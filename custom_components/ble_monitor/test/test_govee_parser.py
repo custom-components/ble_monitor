@@ -432,3 +432,28 @@ class TestGovee:
         assert sensor_msg["temperature alarm probe 2"] == 63.0
         assert sensor_msg["low temperature alarm probe 2"] == 0.0
         assert sensor_msg["rssi"] == -59
+
+    def test_govee_h5140(self):
+        """Test Govee H5140 parser, the data is from the Theengs decoder tests."""
+        for payload, temperature, humidity, co2 in (
+            ("010103FCBF044C00", 26.1, 31.1, 1100),
+            ("0101025FD001F400", 15.5, 60.0, 500),
+            ("01018027C401F400", -1.0, 18.0, 500),
+        ):
+            sensor_msg = self._parse_h5140(payload)
+
+            assert sensor_msg["type"] == "H5140"
+            assert sensor_msg["temperature"] == temperature
+            assert sensor_msg["humidity"] == humidity
+            assert sensor_msg["co2"] == co2
+
+    def test_govee_h5140_sensor_error(self):
+        """Test that Govee H5140 readings are ignored when the sensor reports an error."""
+        assert self._parse_h5140("010103FCBF044C01") is None
+
+    @staticmethod
+    def _parse_h5140(payload):
+        """Parse a Govee H5140 advertisement with the payload."""
+        adv = b"\x0c\x09GV5140_1234" + b"\x0b\xff\x01\x00" + bytes.fromhex(payload)
+        report = b"\x02\x01\x00\x00" + bytes.fromhex("FA0FCDD51EDC") + bytes([len(adv)]) + adv + b"\xc4"
+        return BleParser().parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)[0]
