@@ -206,16 +206,18 @@ def parse_inode(self, data: bytes, mac: bytes):
 
     # Check for duplicate messages
     packet_id = xvalue.hex()
+    # The magnetic field direction is not part of the packet id
+    message = (packet_id, data[2] & 0x08)
     try:
         prev_packet = self.lpacket_ids[mac]
     except KeyError:
         # start with empty first packet
         prev_packet = None
-    if prev_packet == packet_id:
+    if prev_packet == message:
         # only process new messages
         if self.filter_duplicates is True:
             return None
-    self.lpacket_ids[mac] = packet_id
+    self.lpacket_ids[mac] = message
 
     result.update({
         "mac": to_unformatted_mac(mac),
