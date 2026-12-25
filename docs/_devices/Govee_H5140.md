@@ -2,7 +2,7 @@
 manufacturer: Govee
 name: Smart CO2 Monitor
 model: H5140
-image:
+image: Govee_H5140.png
 physical_description:
 broadcasted_properties:
   - temperature
