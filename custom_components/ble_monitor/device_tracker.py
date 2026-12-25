@@ -7,6 +7,7 @@ from homeassistant.components.device_tracker import ScannerEntity, SourceType
 from homeassistant.const import (CONF_DEVICES, CONF_MAC, CONF_NAME,
                                  CONF_UNIQUE_ID, MATCH_ALL, STATE_HOME,
                                  STATE_NOT_HOME)
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -179,6 +180,7 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
         self._consider_home = self._device_settings["consider home"]
         self._newstate = None
         self._last_seen = None
+        self._cancel_recheck = None
 
     async def async_added_to_hass(self):
         """Handle entity which will be added."""
@@ -236,11 +238,6 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
     def should_poll(self):
         """No polling needed."""
         return False
-
-    @property
-    def force_update(self):
-        """Force update."""
-        return True
 
     @property
     def extra_state_attributes(self):
@@ -359,11 +356,26 @@ class BleScannerEntity(ScannerEntity, RestoreEntity):
 
         self.ready_for_update = True
 
+    @callback
     def recheck_state(self, event=None):
         """Recheck state of the tracker after the consider home interval."""
-        self.schedule_update_ha_state(False)
+        self._cancel_recheck = None
+        self.async_write_ha_state()
+
+    @callback
+    def cancel_recheck(self):
+        """Cancel the scheduled recheck."""
+        if self._cancel_recheck:
+            self._cancel_recheck()
+            self._cancel_recheck = None
+
+    async def async_will_remove_from_hass(self):
+        """Cancel the recheck when the entity is removed."""
+        self.cancel_recheck()
+        await super().async_will_remove_from_hass()
 
     async def async_update(self):
         """Update tracker state and attribute."""
         self._state = self.state
-        async_call_later(self.hass, self._consider_home, self.recheck_state)
+        self.cancel_recheck()
+        self._cancel_recheck = async_call_later(self.hass, self._consider_home, self.recheck_state)
