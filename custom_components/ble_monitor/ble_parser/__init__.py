@@ -239,8 +239,21 @@ class BleParser:
             )
         except Exception as error:  # noqa: BLE001 - keep tracking devices with malformed sensor data
             _LOGGER.debug("Failed to parse sensor data: %s, report: %s", error, data.hex())
-            sensor_data, tracker_data = self.parse_advertisement(mac, rssi, local_name=local_name)
+            ibeacon_data = self._find_ibeacon(man_spec_data_list)
+            _, tracker_data = self.parse_advertisement(
+                mac, rssi, local_name=local_name, man_spec_data_list=[ibeacon_data] if ibeacon_data else None
+            )
+            sensor_data = None
         return sensor_data, tracker_data
+
+    @staticmethod
+    def _find_ibeacon(man_spec_data_list):
+        """Return the first iBeacon that isn't a Tilt or Jaalee sensor."""
+        for man_spec_data in man_spec_data_list:
+            if (man_spec_data[2:5] == b"\x4c\x00\x02" and len(man_spec_data) > 5
+                    and int.from_bytes(man_spec_data[6:22], byteorder='big') not in (*TILT_TYPES, *JAALEE_TYPES)):
+                return man_spec_data
+        return None
 
     def parse_advertisement(
             self,
@@ -363,7 +376,11 @@ class BleParser:
                     else:
                         unknown_sensor = True
             elif man_spec_data_list:
-                ibeacon_data = None
+                # Track an iBeacon by its UUID, also if the other data is from a supported sensor
+                ibeacon_sensor_data = None
+                ibeacon_data = self._find_ibeacon(man_spec_data_list)
+                if ibeacon_data:
+                    ibeacon_sensor_data, tracker_data = parse_ibeacon(self, ibeacon_data, mac)
                 for man_spec_data in man_spec_data_list:
                     # parse data for sensors with manufacturer specific data
                     comp_id = (man_spec_data[3] << 8) | man_spec_data[2]
@@ -395,13 +412,6 @@ class BleParser:
                             if second_comp_id == 0x089A:
                                 sensor_data = parse_teltonika(self, second_man_spec_data, local_name, mac)
                                 break
-                            # Only use the iBeacon data if the other data is not from a supported sensor
-                            ibeacon_data = man_spec_data
-                        else:
-                            # iBeacon
-                            sensor_data, tracker_data = parse_ibeacon(self, man_spec_data, mac)
-                            uuid = man_spec_data[6:22]
-                            break
                     elif comp_id == 0x00DC and data_len == 0x0E:
                         # Oral-b
                         sensor_data = parse_oral_b(self, man_spec_data, mac)
@@ -623,8 +633,9 @@ class BleParser:
                     else:
                         unknown_sensor = True
                 else:
-                    if ibeacon_data and not sensor_data:
-                        sensor_data, tracker_data = parse_ibeacon(self, ibeacon_data, mac)
+                    # Only use the iBeacon data if the other data is not from a supported sensor
+                    if ibeacon_data:
+                        sensor_data = ibeacon_sensor_data
                         uuid = ibeacon_data[6:22]
             else:
                 unknown_sensor = True

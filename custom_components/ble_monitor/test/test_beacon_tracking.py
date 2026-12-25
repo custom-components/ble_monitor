@@ -6,6 +6,7 @@ UUID = bytes(range(16))
 IBEACON = b"\xff\x4c\x00\x02\x15" + UUID + b"\x00\x01\x00\x02\xc5"
 UNKNOWN = b"\xff\x34\x12\x01"
 MICHELIN_TOO_SHORT = b"\xff\x28\x08"
+TELTONIKA_MALFORMED = b"\xff\x57\x07\x12\x01"
 GOVEE_H5075 = bytes.fromhex("ff88ec0003519c6400")
 # Xiaomi lock attribute (0x100e) from a lock that doesn't support it
 MALFORMED = bytes.fromhex("1695fe50509e0601") + MAC[::-1] + bytes.fromhex("0e100100")
@@ -32,9 +33,21 @@ def test_ibeacon_with_unknown_manufacturer_data():
 
 def test_supported_sensor_is_preferred_over_ibeacon():
     """Sensor data still has priority over the iBeacon data."""
-    for ad_structures in ((IBEACON, GOVEE_H5075), (GOVEE_H5075, IBEACON)):
-        sensor, _ = parse(BleParser(), *ad_structures)
+    for ad_structures in (
+        (IBEACON, GOVEE_H5075), (GOVEE_H5075, IBEACON), (IBEACON, UNKNOWN, GOVEE_H5075)
+    ):
+        sensor, tracker = parse(BleParser(tracker_whitelist=[UUID]), *ad_structures)
         assert sensor["type"] == "H5072/H5075"
+        assert tracker["uuid"] == UUID.hex()
+
+
+def test_ibeacon_is_tracked_when_other_data_fails():
+    """An iBeacon is tracked by UUID if a supported sensor gives no data or an error."""
+    for other in (MICHELIN_TOO_SHORT, TELTONIKA_MALFORMED):
+        for ad_structures in ((IBEACON, other), (other, IBEACON)):
+            sensor, tracker = parse(BleParser(tracker_whitelist=[UUID]), *ad_structures)
+            assert sensor is None
+            assert tracker["uuid"] == UUID.hex()
 
 
 def test_ibeacon_tracked_by_mac():
