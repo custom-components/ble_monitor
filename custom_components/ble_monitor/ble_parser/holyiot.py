@@ -39,7 +39,7 @@ def parse_holyiot(self, data: str, mac: bytes):
         elif meas_type == 2:
             measurement_type = "pressure"
             value, = unpack(">h", data[15:17])
-            meas_value = 80000 + value
+            meas_value = (80000 + value) / 100  # Pa to hPa
         elif meas_type == 3:
             measurement_type = "humidity"
             meas_value = data[15]

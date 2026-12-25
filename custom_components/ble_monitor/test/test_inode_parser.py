@@ -91,9 +91,29 @@ class TestInode:
         assert sensor_msg["type"] == "iNode Care Sensor T"
         assert sensor_msg["temperature"] == 35.25
 
+    def test_inode_care_sensor_motion(self):
+        """Test that motion starts the motion timer."""
+        sensor_msg = self._parse_care_sensor(0x91, position=0x8000)
+
+        assert sensor_msg["motion"] == 1
+        assert sensor_msg["motion timer"] == 1
+
+    def test_inode_care_sensor_5_magnetic_field_direction(self):
+        """Test that the direction is read from the flags in the first byte."""
+        assert self._parse_care_sensor(0x95, flags=0x90)["magnetic field direction"] == 0
+        assert self._parse_care_sensor(0x95, flags=0x98)["magnetic field direction"] == 1
+
+    def test_inode_care_sensor_5_direction_change_is_not_a_duplicate(self):
+        """Test that a message with only a new direction is processed."""
+        ble_parser = BleParser(filter_duplicates=True)
+
+        assert self._parse_care_sensor(0x95, flags=0x90, ble_parser=ble_parser)["magnetic field direction"] == 0
+        assert self._parse_care_sensor(0x95, flags=0x98, ble_parser=ble_parser)["magnetic field direction"] == 1
+        assert self._parse_care_sensor(0x95, flags=0x98, ble_parser=ble_parser) is None
+
     @staticmethod
-    def _parse_care_sensor(device_id):
+    def _parse_care_sensor(device_id, position=0, flags=0, ble_parser=None):
         """Build a minimal Care Sensor packet for the temperature variants."""
-        payload = pack("<HHHHHHHQ", 0x1000, 0, 0, 0x0234, 0, 0, 0, 0)
-        ble_parser = BleParser()
-        return parse_inode(ble_parser, bytes((0, 0, 0, device_id)) + payload, b"\x01\x02\x03\x04\x05\x06")
+        payload = pack("<HHHHHHHQ", 0x1000, 0, position, 0x0234, 0, 0, 0, 0)
+        ble_parser = ble_parser or BleParser()
+        return parse_inode(ble_parser, bytes((0, 0, flags, device_id)) + payload, b"\x01\x02\x03\x04\x05\x06")

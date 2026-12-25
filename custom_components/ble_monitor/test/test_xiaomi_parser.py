@@ -7,10 +7,11 @@ import pytest
 from ble_monitor.binary_sensor import BaseBinarySensor
 from ble_monitor.ble_parser import BleParser
 from ble_monitor.ble_parser.xiaomi import (obj4e0c, obj4e0d, obj4e0e, obj4e16,
-                                           obj4e17, obj5a16, obj0010, obj560c,
-                                           obj560d, obj560e, obj1001, obj1017,
-                                           obj1019, obj3003, obj4810, obj4850,
-                                           obj4851, obj4852, obj5003, obj5010)
+                                           obj4e17, obj5a16, obj0006, obj0010,
+                                           obj560c, obj560d, obj560e, obj1001,
+                                           obj1017, obj1019, obj3003, obj4810,
+                                           obj4850, obj4851, obj4852, obj5003,
+                                           obj5010)
 from ble_monitor.const import (BINARY_SENSOR_TYPES, MANUFACTURER_DICT,
                                MEASUREMENT_DICT, SENSOR_TYPES)
 from ble_monitor.sensor import StateChangedSensor
@@ -181,6 +182,10 @@ class TestXiaomi:
             else:
                 os.environ["TZ"] = original_tz
             time.tzset()
+
+    def test_obj0006_low_quality(self):
+        """obj0006: match byte 0x03 is reported as low quality."""
+        assert obj0006(bytes.fromhex("0100000003"))["result"] == "low quality (too light, fuzzy)"
 
     def test_obj1001_invalid_input(self):
         """obj1001: invalid length and unrecognized device_type return {} instead of None."""
