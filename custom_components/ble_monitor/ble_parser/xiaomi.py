@@ -87,6 +87,7 @@ XIAOMI_TYPE_DICT = {
     0x3F4C: "PS1BB",
     0x3A61: "KS1",
     0x3E17: "KS1BP",
+    0x520B: "KS2BB",
     0x3BD5: "MJTZC01YM",
     0x50FB: "ES3",
     0x5DB1: "MBS17",
@@ -1302,7 +1303,13 @@ def obj5601(xobj):
 
 def obj560c(xobj, device_type):
     """Click"""
-    if device_type in ["KS1", "KS1BP"]:
+    if device_type == "KS2BB":
+        # one button, so the button number is not sent
+        return {
+            "one btn switch": "toggle",
+            "button switch": "single press",
+        }
+    if device_type in ["KS1", "KS1BP"] and xobj:
         click = xobj[0]
         if click == 1:
             result = {
@@ -1333,7 +1340,13 @@ def obj560c(xobj, device_type):
 
 def obj560d(xobj, device_type):
     """Click"""
-    if device_type in ["KS1", "KS1BP"]:
+    if device_type == "KS2BB":
+        # one button, so the button number is not sent
+        return {
+            "one btn switch": "toggle",
+            "button switch": "double press",
+        }
+    if device_type in ["KS1", "KS1BP"] and xobj:
         click = xobj[0]
         if click == 1:
             result = {
@@ -1364,7 +1377,13 @@ def obj560d(xobj, device_type):
 
 def obj560e(xobj, device_type):
     """Click"""
-    if device_type in ["KS1", "KS1BP"]:
+    if device_type == "KS2BB":
+        # one button, so the button number is not sent
+        return {
+            "one btn switch": "toggle",
+            "button switch": "long press",
+        }
+    if device_type in ["KS1", "KS1BP"] and xobj:
         click = xobj[0]
         if click == 1:
             result = {
@@ -1740,7 +1759,7 @@ def parse_xiaomi(self, data: bytes, mac: bytes):
                 break
             dobject = payload[payload_start + 3:next_start]
             if dobject and obj_length != 0 or hex(obj_typecode) in [
-                "0x4a0c", "0x4a0d", "0x4a0e", "0x4e0c", "0x4e0d", "0x4e0e"
+                "0x4a0c", "0x4a0d", "0x4a0e", "0x4e0c", "0x4e0d", "0x4e0e", "0x560c", "0x560d", "0x560e"
             ]:
                 resfunc = xiaomi_dataobject_dict.get(obj_typecode, None)
                 if resfunc:
