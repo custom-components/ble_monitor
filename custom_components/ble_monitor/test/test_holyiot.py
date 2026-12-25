@@ -163,3 +163,15 @@ class TestHolyIOT:
         sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
 
         assert sensor_msg is None
+
+    def test_holyiot_nexbeacon_pro(self):
+        """Test HolyIOT parser for NexBeacon Pro, which also sends an Eddystone-UID frame."""
+        data = bytes.fromhex(
+            "043E4A02010000D8F841DACEF93E0201060303AAFE1716AAFE0004686F6C79696F744E6578626561636F6E0000"
+            "11094E6578426561636F6E2050726F0000000C160A1803F9CEDA41F8D8045AC4"
+        )
+        sensor_msg, _ = BleParser().parse_raw_data(data)
+
+        assert sensor_msg["type"] == "HolyIOT Beacon"
+        assert sensor_msg["mac"] == "F9CEDA41F8D8"
+        assert sensor_msg["battery"] == 90
