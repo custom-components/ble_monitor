@@ -654,6 +654,15 @@ class TestXiaomi:
         assert sensor_description.device_class == SensorDeviceClass.DURATION
         assert sensor_description.state_class == SensorStateClass.MEASUREMENT
 
+    def test_Xiaomi_MJWSD05MMC_new_device_id(self):
+        """Test Xiaomi parser for MJWSD05MMC with device id 0x4C47."""
+        data = bytes.fromhex("043E1F02010000611F6038C1A413121695FE5050474C7C611F6038C1A4024C012DC4")
+        sensor_msg, _ = BleParser().parse_raw_data(data)
+
+        assert sensor_msg["type"] == "MJWSD05MMC"
+        assert sensor_msg["mac"] == "A4C138601F61"
+        assert sensor_msg["humidity"] == 45
+
     def test_Xiaomi_MJWSD06MMC(self):
         """Test Xiaomi parser for MJWSD06MMC with encryption."""
         self.aeskeys = {}
