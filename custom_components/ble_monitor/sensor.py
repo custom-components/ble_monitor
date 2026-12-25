@@ -112,33 +112,37 @@ class BLEupdater:
                         sensors_by_key[key] = {}
                     if measurement not in sensors_by_key[key]:
                         entity_description = [item for item in SENSOR_TYPES if item.key is measurement][0]
-                        sensors[measurement] = globals()[entity_description.sensor_class](
+                        entity = globals()[entity_description.sensor_class](
                             self.config, key, device_model, firmware, entity_description, manufacturer
                         )
-                        self.add_entities([sensors[measurement]])
-                        sensors_by_key[key].update(sensors)
+                        self.add_entities([entity])
+                        sensors[measurement] = sensors_by_key[key][measurement] = entity
                     else:
                         sensors = sensors_by_key[key]
             else:
                 averaging_sensors = MEASUREMENT_DICT[device_model][0]
                 instant_sensors = MEASUREMENT_DICT[device_model][1]
                 device_sensors = averaging_sensors + instant_sensors
-                if key not in sensors_by_key:
-                    sensors = {}
-                    sensors_by_key[key] = {}
+                if key not in sensors_by_key or key in incomplete:
+                    incomplete.add(key)
+                    sensors = sensors_by_key.setdefault(key, {})
                     for measurement in device_sensors:
+                        if measurement in sensors:
+                            continue
                         entity_description = [item for item in SENSOR_TYPES if item.key is measurement][0]
-                        sensors[measurement] = globals()[entity_description.sensor_class](
+                        entity = globals()[entity_description.sensor_class](
                             self.config, key, device_model, firmware, entity_description, manufacturer
                         )
-                        self.add_entities([sensors[measurement]])
-                    sensors_by_key[key].update(sensors)
+                        self.add_entities([entity])
+                        sensors[measurement] = entity
+                    incomplete.discard(key)
                 else:
                     sensors = sensors_by_key[key]
             return sensors
 
         _LOGGER.debug("Entities updater loop started!")
         sensors_by_key = {}
+        incomplete = set()  # devices with entities that still have to be added
         sensors = {}
         batt = {}  # batteries
         batt_cgpr1 = []

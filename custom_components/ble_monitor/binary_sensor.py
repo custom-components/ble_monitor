@@ -92,36 +92,40 @@ class BLEupdaterBinary:
                     if measurement not in sensors_by_key[key]:
                         try:
                             entity_description = [item for item in BINARY_SENSOR_TYPES if item.key is measurement][0]
-                            sensors[measurement] = globals()[entity_description.sensor_class](
+                            entity = globals()[entity_description.sensor_class](
                                 self.config, key, device_model, firmware, entity_description, manufacturer
                             )
-                            self.add_entities([sensors[measurement]])
-                            sensors_by_key[key].update(sensors)
+                            self.add_entities([entity])
+                            sensors[measurement] = sensors_by_key[key][measurement] = entity
                         except IndexError:
                             _LOGGER.error("Error adding measurement %s", measurement)
                     else:
                         sensors = sensors_by_key[key]
             else:
                 device_sensors = MEASUREMENT_DICT[device_model][2]
-                if key not in sensors_by_key:
-                    sensors = {}
-                    sensors_by_key[key] = {}
+                if key not in sensors_by_key or key in incomplete:
+                    incomplete.add(key)
+                    sensors = sensors_by_key.setdefault(key, {})
                     for measurement in device_sensors:
+                        if measurement in sensors:
+                            continue
                         try:
                             entity_description = [item for item in BINARY_SENSOR_TYPES if item.key is measurement][0]
-                            sensors[measurement] = globals()[entity_description.sensor_class](
+                            entity = globals()[entity_description.sensor_class](
                                 self.config, key, device_model, firmware, entity_description, manufacturer
                             )
-                            self.add_entities([sensors[measurement]])
+                            self.add_entities([entity])
+                            sensors[measurement] = entity
                         except IndexError:
                             _LOGGER.error("Error adding measurement %s", measurement)
-                    sensors_by_key[key] = sensors
+                    incomplete.discard(key)
                 else:
                     sensors = sensors_by_key[key]
             return sensors
 
         _LOGGER.debug("Binary entities updater loop started!")
         sensors_by_key = {}
+        incomplete = set()  # devices with entities that still have to be added
         sensors = {}
         batt = {}  # batteries
         ble_adv_cnt = 0

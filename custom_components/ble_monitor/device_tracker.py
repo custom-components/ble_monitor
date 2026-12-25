@@ -74,8 +74,8 @@ class BLEupdaterTracker:
                 tracker_entities = []
                 tracker = BleScannerEntity(self.config, key)
                 tracker_entities.insert(0, tracker)
-                trackers_by_key[key] = tracker_entities
                 self.add_entities(tracker_entities)
+                trackers_by_key[key] = tracker_entities
             else:
                 tracker_entities = trackers_by_key[key]
             return tracker_entities
