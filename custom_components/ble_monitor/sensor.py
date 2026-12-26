@@ -708,7 +708,7 @@ class MeasuringSensor(BaseSensor):
         try:
             measurements = self._measurements
             if self._measurement_update == "instant":
-                self._state = measurements[-1]
+                self._state = round(measurements[-1], 3)
                 if self.entity_description.key != "rssi" and self.rssi_values:
                     self._extra_state_attributes["rssi"] = self.rssi_values[-1]
                 for attribute in (
@@ -722,8 +722,9 @@ class MeasuringSensor(BaseSensor):
                 self.rssi_values.clear()
                 self.pending_update = False
                 return
-            state_median = sts.median(measurements)
-            state_mean = sts.mean(measurements)
+            # Sensors have a resolution of 3 decimals at most
+            state_median = round(sts.median(measurements), 3)
+            state_mean = round(sts.mean(measurements), 3)
             if self._use_median:
                 textattr = "last_median_of"
                 self._state = state_median
