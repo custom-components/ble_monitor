@@ -46,7 +46,7 @@ from .sensorpush import parse_sensorpush
 from .senssun import parse_senssun
 from .smartdry import parse_smartdry
 from .sonoff import parse_sonoff
-from .switchbot import parse_switchbot
+from .switchbot import parse_switchbot, parse_switchbot_outdoor_meter
 from .teltonika import parse_teltonika
 from .thermobeacon import parse_thermobeacon
 from .thermopro import parse_thermopro
@@ -95,6 +95,7 @@ class BleParser:
         self.adv_priority = {}
         self.no_key_message = []
         self.unencrypted_message = []
+        self.switchbot_outdoor_meters = set()
 
     def parse_raw_data(self, data):
         """Parse the raw data."""
@@ -331,7 +332,7 @@ class BleParser:
                         break
                     elif uuid16 in [0xFD3D, 0x0D00]:
                         # UUID16 = unknown (used by Switchbot)
-                        sensor_data = parse_switchbot(self, service_data, mac)
+                        sensor_data = parse_switchbot(self, service_data, mac, man_spec_data_list)
                         break
                     elif uuid16 == 0xFD50:
                         # UUID16 = Hangzhou Tuya Information Technology Co., Ltd (HHCC)
@@ -559,6 +560,10 @@ class BleParser:
                     elif comp_id == 0x061A:
                         # R.W. Beckett heating systems
                         sensor_data = parse_beckett(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0x0969 and data_len == 0x0F and mac in self.switchbot_outdoor_meters:
+                        # Switchbot Outdoor Meter, when the service data is sent separately
+                        sensor_data = parse_switchbot_outdoor_meter(self, man_spec_data, mac)
                         break
                     # Filter on part of the UUID16
                     elif man_spec_data[2] == 0xC0 and data_len == 0x10:
