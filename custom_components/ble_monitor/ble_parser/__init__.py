@@ -275,6 +275,12 @@ class BleParser:
         if man_spec_data_list is None:
             man_spec_data_list = []
 
+        # Track an iBeacon by its UUID, also if the other data is from a supported sensor
+        ibeacon_sensor_data = None
+        ibeacon_data = self._find_ibeacon(man_spec_data_list)
+        if ibeacon_data:
+            ibeacon_sensor_data, tracker_data = parse_ibeacon(self, ibeacon_data, mac)
+
         while not sensor_data:
             if service_data_list:
                 for service_data in service_data_list:
@@ -375,12 +381,12 @@ class BleParser:
                         break
                     else:
                         unknown_sensor = True
+                else:
+                    # Only use the iBeacon data if the service data is not from a supported sensor
+                    if ibeacon_data and not sensor_data:
+                        sensor_data = ibeacon_sensor_data
+                        uuid = ibeacon_data[6:22]
             elif man_spec_data_list:
-                # Track an iBeacon by its UUID, also if the other data is from a supported sensor
-                ibeacon_sensor_data = None
-                ibeacon_data = self._find_ibeacon(man_spec_data_list)
-                if ibeacon_data:
-                    ibeacon_sensor_data, tracker_data = parse_ibeacon(self, ibeacon_data, mac)
                 for man_spec_data in man_spec_data_list:
                     # parse data for sensors with manufacturer specific data
                     comp_id = (man_spec_data[3] << 8) | man_spec_data[2]

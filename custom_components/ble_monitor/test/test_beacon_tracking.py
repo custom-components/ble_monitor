@@ -8,6 +8,8 @@ UNKNOWN = b"\xff\x34\x12\x01"
 MICHELIN_TOO_SHORT = b"\xff\x28\x08"
 TELTONIKA_MALFORMED = b"\xff\x57\x07\x12\x01"
 GOVEE_H5075 = bytes.fromhex("ff88ec0003519c6400")
+UNKNOWN_SERVICE_DATA = b"\x16\x34\x12\x01\x02"
+ATC = bytes.fromhex("161a18") + MAC + bytes.fromhex("00fa37550b9a40")
 # Xiaomi lock attribute (0x100e) from a lock that doesn't support it
 MALFORMED = bytes.fromhex("1695fe50509e0601") + MAC[::-1] + bytes.fromhex("0e100100")
 SONOFF = bytes.fromhex(
@@ -48,6 +50,19 @@ def test_ibeacon_is_tracked_when_other_data_fails():
             sensor, tracker = parse(BleParser(tracker_whitelist=[UUID]), *ad_structures)
             assert sensor is None
             assert tracker["uuid"] == UUID.hex()
+
+
+def test_ibeacon_with_service_data():
+    """An iBeacon is tracked by UUID if the report also has service data."""
+    for ad_structures in (
+        (IBEACON, UNKNOWN, UNKNOWN_SERVICE_DATA), (UNKNOWN_SERVICE_DATA, UNKNOWN, IBEACON)
+    ):
+        sensor, tracker = parse(BleParser(tracker_whitelist=[UUID]), *ad_structures)
+        assert sensor["type"] == "iBeacon"
+        assert tracker["uuid"] == UUID.hex()
+    sensor, tracker = parse(BleParser(tracker_whitelist=[UUID]), IBEACON, ATC)
+    assert sensor["type"] == "ATC"
+    assert tracker["uuid"] == UUID.hex()
 
 
 def test_ibeacon_tracked_by_mac():
