@@ -547,7 +547,9 @@ class BaseSensor(RestoreSensor, SensorEntity):
                 else:
                     self._state = last_native_value
             else:
-                self._attr_native_unit_of_measurement = last_native_unit_of_measurement
+                # Keep the default unit if the old state was stored without a unit
+                if last_native_unit_of_measurement is not None:
+                    self._attr_native_unit_of_measurement = last_native_unit_of_measurement
                 self._state = last_native_value
         except (KeyError, ValueError):
             self._state = last_native_value
