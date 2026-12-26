@@ -363,6 +363,10 @@ class BleParser:
                     # parse data for sensors with manufacturer specific data
                     comp_id = (man_spec_data[3] << 8) | man_spec_data[2]
                     data_len = man_spec_data[0]
+                    # Inkbird IBS-TH sends the temperature instead of a Company Identifier, so check the name first
+                    if local_name in ["sps", "tps"] and data_len == 0x0A:
+                        sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
+                        break
                     # Filter on Company Identifier
                     if comp_id == 0x0828:
                         # Michelin TMS
@@ -593,10 +597,6 @@ class BleParser:
                         break
 
                     # Filter on complete local name
-                    elif local_name in ["sps", "tps"] and data_len == 0x0A:
-                        # Inkbird IBS-TH
-                        sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
-                        break
                     elif local_name == "MOCREO" and data_len == 0x13:
                         # MOCREO non-ST7 models, see above in the service_class_uuid16 == 0xF0FF elif for ST7
                         sensor_data = parse_mocreo(self, man_spec_data, local_name, mac)

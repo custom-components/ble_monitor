@@ -1,5 +1,7 @@
 """The tests for the Inkbird ble_parser."""
+import pytest
 from ble_monitor.ble_parser import BleParser
+from ble_monitor.ble_parser.inkbird import crc16_modbus
 
 
 class TestInkbird:
@@ -179,3 +181,22 @@ class TestInkbird:
 
         assert sensor_msg is None
         assert "different probe number" not in caplog.text
+
+    @pytest.mark.parametrize("temperature", [
+        0.76, 3.05, 11.77, 15.62, 17.49, 17.68, 18.79, 19.72, 20.88, 22.02
+    ])
+    @pytest.mark.parametrize("name, device_type", [("sps", "IBS-TH"), ("tps", "IBS-TH2/P01B")])
+    @pytest.mark.parametrize("service_class", [b"", bytes.fromhex("0302f0ff")])
+    def test_inkbird_temperature_equal_to_company_id(self, temperature, name, device_type, service_class):
+        """Test Inkbird parser with a temperature that is equal to a company identifier of another brand."""
+        mac = bytes.fromhex("492207072083")
+        # humidity of 43.54 % starts with 0x02, the same as an iBeacon type
+        values = round(temperature * 100).to_bytes(2, "little") + (0x1102).to_bytes(2, "little") + b"\x00"
+        man_spec_data = b"\xff" + values + crc16_modbus(values).to_bytes(2, "little") + bytes([33, 8])
+        payload = b"\x04\x09" + name.encode() + service_class + bytes([len(man_spec_data)]) + man_spec_data
+        report = b"\x02\x01\x00\x00" + mac[::-1] + bytes([len(payload)]) + payload + b"\xb0"
+        sensor_msg, _ = BleParser().parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)
+
+        assert sensor_msg["type"] == device_type
+        assert sensor_msg["temperature"] == temperature
+        assert sensor_msg["battery"] == 33
