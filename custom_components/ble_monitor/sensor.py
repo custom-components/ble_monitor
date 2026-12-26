@@ -343,6 +343,7 @@ class BaseSensor(RestoreSensor, SensorEntity):
     # |  |  |**ambient temperature
     # |  |--HumiditySensor (Class)
     # |  |  |**humidity
+    # |  |  |**humidity probe 1
     # |  |**moisture
     # |  |**pressure
     # |  |**water pressure

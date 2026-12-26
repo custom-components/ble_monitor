@@ -59,7 +59,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - SmartDry
 - Switchbot
 - Teltonika
-- Thermobeacon (Thermoplus, Brifit, Oria)
+- Thermobeacon (Thermoplus, Brifit, Oria, Vivosun)
 - Thermopro
 - Tilt
 - Xiaogui (Scale)

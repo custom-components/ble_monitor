@@ -55,6 +55,27 @@ def parse_thermobeacon(self, data: bytes, mac: bytes):
             "humidity": humi / 16,
             "battery": batt
         }
+    elif msg_length == 24 and device_id == 0x19:
+        device_type = "THB1"
+        firmware = "Vivosun"
+        thermobeacon_mac = data[4:10][::-1]
+
+        (volt, temp, humi) = unpack("<HhH", data[10:16])
+        # 3 AAA batteries, 1.1 V (empty) to 1.6 V (full) each
+        batt = round(min(max((volt - 3300) / 15, 0), 100))
+        result = {
+            "voltage": volt / 1000,
+            "temperature": temp / 16,
+            "humidity": humi / 16,
+            "battery": batt
+        }
+        # The external probe sends 0xFFFF if it is not connected
+        if data[16:18] != b"\xff\xff" and data[18:20] != b"\xff\xff":
+            (temp_probe, humi_probe) = unpack("<hH", data[16:20])
+            result.update({
+                "temperature probe 1": temp_probe / 16,
+                "humidity probe 1": humi_probe / 16,
+            })
     else:
         device_type = None
 
