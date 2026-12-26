@@ -52,6 +52,7 @@ from .thermobeacon import parse_thermobeacon
 from .thermopro import parse_thermopro
 from .thermosafer import parse_thermosafer
 from .tilt import parse_tilt
+from .unit import parse_unit
 from .xiaogui import parse_xiaogui
 from .xiaomi import parse_xiaomi
 
@@ -524,6 +525,10 @@ class BleParser:
                     elif comp_id == 0xBC0E and data_len == 0x17:
                         # Thermosafer
                         sensor_data = parse_thermosafer(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0xBBAA and data_len == 0x14:
+                        # UNI-T
+                        sensor_data = parse_unit(self, man_spec_data, mac)
                         break
                     elif comp_id == 0xAC63 and data_len in [0x17, 0x2D]:
                         # Govee H5191
