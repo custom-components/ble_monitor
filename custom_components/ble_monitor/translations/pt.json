@@ -11,10 +11,12 @@
             "period": "Período a ser usado para calcular a média",
             "log_spikes": "Logs de registro",
             "use_median": "Use mediana em vez de média",
+            "measurement_update": "Política de atualização das medições",
             "active_scan": "Use a pesquisa ativa em vez de pesquisa passiva (afeta a bateria)",
             "restore_state": "Restaurar estado após uma reinicialização",
             "report_unknown": "Relatório desconhecido",
-            "bt_auto_restart": "Reinicie automaticamente o adaptador Bluetooth em caso de falha"
+            "bt_auto_restart": "Reinicie automaticamente o adaptador Bluetooth em caso de falha",
+            "hci_inactivity_timeout": "Tempo limite de inatividade do HCI em bruto (segundos, 0 = desligado)"
           }
         },
         "add_remove_device": {
@@ -25,6 +27,7 @@
             "encryption_key": "Chave de encriptação",
             "temperature_unit": "Unidade de temperatura [somente sensores de temperatura]",
             "use_median": "Use mediana em vez de média",
+            "measurement_update": "Política de atualização das medições",
             "restore_state": "Restaurar estado após uma reinicialização",
             "reset_timer": "Redefinir temporizador (em segundos, 0 = desligado)",
             "report_unknown": "Relatório desconhecido",
@@ -60,9 +63,11 @@
             "period": "Período a ser usado para calcular a média",
             "log_spikes": "Logs de registro",
             "use_median": "Use mediana em vez de média",
+            "measurement_update": "Política de atualização das medições",
             "active_scan": "Use varredura ativa em vez de varredura passiva (afeta a bateria)",
             "report_unknown": "Relatório desconhecido",
             "bt_auto_restart": "Reiniciar automaticamente o adaptador Bluetooth em caso de falha",
+            "hci_inactivity_timeout": "Tempo limite de inatividade do HCI em bruto (segundos, 0 = desligado)",
             "restore_state": "Restaurar estado após uma reinicialização",
             "not_in_use": "YAML é usado, altere as opções em YAML"
           }
@@ -75,6 +80,7 @@
             "encryption_key": "Chave de criptografia (definida como '-' para remover)",
             "temperature_unit": "Unidade de temperatura",
             "use_median": "Use mediana em vez de média",
+            "measurement_update": "Política de atualização das medições",
             "restore_state": "Restaurar estado após uma reinicialização",
             "reset_timer": "Redefinir temporizador (em segundos, 0 = desligado)",
             "report_unknown": "Relatório desconhecido",
@@ -96,6 +102,26 @@
       },
       "abort": {
         "not_in_use": "Configurou o monitor BLE em YAML. Altere suas opções no YAML."
+      }
+    },
+    "services": {
+      "cleanup_entries": {
+        "name": "Limpar entradas",
+        "description": "Limpa os dispositivos órfãos da integração BLE Monitor."
+      },
+      "parse_data": {
+        "name": "Analisar dados",
+        "description": "Envia dados de pacotes HCI em bruto para a integração BLE Monitor.",
+        "fields": {
+          "packet": {
+            "name": "Pacote",
+            "description": "Dados do pacote HCI em bruto, em hexadecimal."
+          },
+          "gateway_id": {
+            "name": "ID do gateway",
+            "description": "Identificador do gateway que transmite os dados do pacote HCI em bruto (apenas para rastreadores de dispositivos)."
+          }
+        }
       }
     }
   }
