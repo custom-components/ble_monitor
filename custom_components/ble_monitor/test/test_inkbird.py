@@ -134,6 +134,22 @@ class TestInkbird:
         assert sensor_msg["battery"] == 100
         assert sensor_msg["rssi"] == -52
 
+    @pytest.mark.parametrize("man_spec_data, temperature, humidity, battery", [
+        ("0aff6704121201ad076408", 11.27, 46.26, 100),
+        ("0aff670403120194076408", 11.27, 46.11, 100),
+        ("0aff3708240f01bc075408", 21.03, 38.76, 84),
+    ])
+    def test_inkbird_IBS_TH_external_without_checksum(self, man_spec_data, temperature, humidity, battery):
+        """Test Inkbird parser for an IBS-TH with external probe that does not send a valid checksum."""
+        data = bytes.fromhex("043e1c020104007a6300084249100409737073" + man_spec_data + "cc")
+        sensor_msg, _ = BleParser().parse_raw_data(data)
+
+        assert sensor_msg["type"] == "IBS-TH"
+        assert sensor_msg["temperature probe 1"] == temperature
+        assert "temperature" not in sensor_msg
+        assert sensor_msg["humidity"] == humidity
+        assert sensor_msg["battery"] == battery
+
     def test_inkbird_IBS_TH2_T_only(self):
         """Test Inkbird parser for Inkbird IBS-TH2/P01R."""
         data_string = "043e1c02010400561d000742491004097470730affff0700000031603306c5"

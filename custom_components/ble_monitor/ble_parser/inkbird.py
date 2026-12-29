@@ -34,7 +34,8 @@ def parse_inkbird(self, data: bytes, complete_local_name: str, mac: bytes):
     if msg_length == 11 and complete_local_name in ["sps", "tps"]:
         xvalue = data[2:10]
         (temp, hum, probe, modbus, bat) = unpack("<hHBHB", xvalue[0:8])
-        if modbus != crc16_modbus(xvalue[0:5]):
+        # Some sensors with an external probe send no valid checksum in this field.
+        if probe != 1 and modbus != crc16_modbus(xvalue[0:5]):
             _LOGGER.debug("Inkbird data has an invalid checksum. Data: %s", data.hex())
             return None
 
