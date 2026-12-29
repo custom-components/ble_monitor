@@ -14,7 +14,9 @@
           "active_scan": "Verwende aktiven Scan anstelle von passivem Scan (beeinflusst die Batterie)",
           "restore_state": "Stelle den Zustand nach einem Neustart wieder her",
           "report_unknown": "Melde unbekannte BLE-Anzeigen im HA-Protokoll",
-          "bt_auto_restart": "Starte Bluetooth-Adapter bei Ausfall automatisch neu"
+          "bt_auto_restart": "Starte Bluetooth-Adapter bei Ausfall automatisch neu",
+          "measurement_update": "Regel für die Aktualisierung der Messwerte",
+          "hci_inactivity_timeout": "Zeitlimit ohne HCI-Rohdaten (Sekunden, 0 = aus)"
         }
       },
       "add_remove_device": {
@@ -31,7 +33,8 @@
           "track_device": "Verfolge Gerät",
           "tracker_scan_interval": "Intervall für Geräte-Tracking-Scan (in Sekunden)",
           "consider_home": "Intervall für Geräte-Tracking 'Zuhause' betrachten (in Sekunden)",
-          "delete device": "Gerät löschen"
+          "delete device": "Gerät löschen",
+          "measurement_update": "Regel für die Aktualisierung der Messwerte"
         }
       }
     },
@@ -64,7 +67,9 @@
           "report_unknown": "Melde unbekannte BLE-Anzeigen im HA-Protokoll",
           "bt_auto_restart": "Starte Bluetooth-Adapter bei Ausfall automatisch neu",
           "restore_state": "Stelle den Zustand nach einem Neustart wieder her",
-          "not_in_use": "YAML wird verwendet, ändere Optionen in YAML"
+          "not_in_use": "YAML wird verwendet, ändere Optionen in YAML",
+          "measurement_update": "Regel für die Aktualisierung der Messwerte",
+          "hci_inactivity_timeout": "Zeitlimit ohne HCI-Rohdaten (Sekunden, 0 = aus)"
         }
       },
       "add_remove_device": {
@@ -81,7 +86,8 @@
           "track_device": "Verfolge Gerät",
           "tracker_scan_interval": "Intervall für Geräte-Tracking-Scan (in Sekunden)",
           "consider_home": "Intervall für Geräte-Tracking 'Zuhause' betrachten (in Sekunden)",
-          "delete device": "Gerät löschen"
+          "delete device": "Gerät löschen",
+          "measurement_update": "Regel für die Aktualisierung der Messwerte"
         }
       }
     },
