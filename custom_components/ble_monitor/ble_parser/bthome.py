@@ -318,9 +318,10 @@ def parse_payload(self, payload, sw_version):
 
         if value is not None:
             result.update({meas_format: value})
-            if meas_unit == "lbs":
-                # Weight measurement with non-standard unit of measurement (lb)
-                result.update({"weight unit": meas_unit})
+            if meas_unit == "lbs" or meas_format in ["power", "acceleration"]:
+                # Measurement with a different unit than the default unit of the sensor
+                # (lb instead of kg, W instead of kW, m/s² instead of mG)
+                result.update({f"{meas_format} unit": meas_unit})
         if event_property is not None:
             result.update(event_property)
 
