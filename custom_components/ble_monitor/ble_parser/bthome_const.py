@@ -342,6 +342,67 @@ MEAS_TYPES: dict[int, MeasTypes] = {
         meas_format="text",
         data_format="string",
     ),
+    0x56: MeasTypes(
+        meas_format="conductivity",
+        unit_of_measurement="µS/cm",
+        data_length=2,
+    ),
+    0x57: MeasTypes(
+        meas_format="temperature",
+        unit_of_measurement="°C",
+        data_length=1,
+        data_format="signed_integer",
+    ),
+    0x58: MeasTypes(
+        meas_format="temperature",
+        unit_of_measurement="°C",
+        data_length=1,
+        data_format="signed_integer",
+        factor=0.35,
+    ),
+    0x59: MeasTypes(
+        meas_format="count",
+        data_length=1,
+        data_format="signed_integer",
+    ),
+    0x5A: MeasTypes(
+        meas_format="count",
+        data_length=2,
+        data_format="signed_integer",
+    ),
+    0x5B: MeasTypes(
+        meas_format="count",
+        data_length=4,
+        data_format="signed_integer",
+    ),
+    0x5C: MeasTypes(
+        meas_format="power",
+        unit_of_measurement="W",
+        data_length=4,
+        data_format="signed_integer",
+        factor=0.01,
+    ),
+    0x5D: MeasTypes(
+        meas_format="current",
+        unit_of_measurement="A",
+        data_length=2,
+        data_format="signed_integer",
+        factor=0.001,
+    ),
+    0x62: MeasTypes(
+        meas_format="speed",
+        unit_of_measurement="m/s",
+        data_length=4,
+        data_format="signed_integer",
+        factor=0.000001,
+    ),
+    0x63: MeasTypes(
+        meas_format="acceleration",
+        unit_of_measurement="m/s²",
+        data_length=4,
+        data_format="signed_integer",
+        factor=0.000001,
+    ),
 }
 
 BUTTON_EVENTS: dict[int, str | None] = {
