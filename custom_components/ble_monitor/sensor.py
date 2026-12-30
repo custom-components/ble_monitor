@@ -1023,6 +1023,12 @@ class AccelerationSensor(InstantUpdateSensor):
         self._extra_state_attributes['mac_address' if self.is_beacon else 'uuid'] = dict_get_or_normalize(
             data, CONF_MAC, CONF_UUID
         )
+        if "acceleration unit" in data:
+            self._attr_native_unit_of_measurement = data["acceleration unit"]
+        else:
+            self._attr_native_unit_of_measurement = (
+                self.entity_description.native_unit_of_measurement
+            )
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
