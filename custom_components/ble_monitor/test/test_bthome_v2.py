@@ -1,6 +1,7 @@
 """The tests for the BTHome (DIY sensor) ble_parser."""
 import datetime
 
+import pytest
 from ble_monitor.ble_parser import BleParser
 
 
@@ -1229,3 +1230,32 @@ class TestBTHome:
 
         assert ble_parser.parse_raw_data(data)[0]["packet"] == 0
         assert ble_parser.parse_raw_data(data) == (None, None)
+
+    @pytest.mark.parametrize("data_string, key, value", [
+        ("043E1702010000A5808FE648540B0201060716D2FC4056E803CC", "conductivity", 1000),
+        ("043E1602010000A5808FE648540A0201060616D2FC4057EACC", "temperature", -22),
+        ("043E1602010000A5808FE648540A0201060616D2FC4058EACC", "temperature", -7.7),
+        ("043E1602010000A5808FE648540A0201060616D2FC4059EACC", "count", -22),
+        ("043E1702010000A5808FE648540B0201060716D2FC405AEAEACC", "count", -5398),
+        ("043E1902010000A5808FE648540D0201060916D2FC405BEA0234EACC", "count", -365690134),
+        ("043E1902010000A5808FE648540D0201060916D2FC405C02FBFFFFCC", "power", -12.78),
+        ("043E1702010000A5808FE648540B0201060716D2FC405D02EACC", "current", -5.63),
+        ("043E1902010000A5808FE648540D0201060916D2FC40624099DFFFCC", "speed", -2.123456),
+        ("043E1902010000A5808FE648540D0201060916D2FC40630057D0FFCC", "acceleration", -3.123456),
+    ])
+    def test_bthome_v2_spec_examples(self, data_string, key, value):
+        """Test BTHome V2 parser with the examples of https://bthome.io/format"""
+        sensor_msg, _ = BleParser().parse_raw_data(bytes.fromhex(data_string))
+
+        assert sensor_msg["firmware"] == "BTHome V2"
+        assert sensor_msg[key] == value
+
+    def test_bthome_v2_measurement_after_signed_power(self):
+        """Test that the measurements that follow a signed power measurement are not lost"""
+        data_string = "043E2102010000A5808FE64854150201061116D2FC4001610C020C5C02FBFFFF5D02EACC"
+        sensor_msg, _ = BleParser().parse_raw_data(bytes.fromhex(data_string))
+
+        assert sensor_msg["battery"] == 97
+        assert sensor_msg["voltage"] == 3.074
+        assert sensor_msg["power"] == -12.78
+        assert sensor_msg["current"] == -5.63
