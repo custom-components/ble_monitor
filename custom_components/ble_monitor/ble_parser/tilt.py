@@ -19,6 +19,11 @@ def parse_tilt(self, data: bytes, mac: bytes):
         device_type = "Tilt " + color
         (major, minor, power) = unpack(">hhb", data[22:27])
 
+        # Tilt Pro uses the same UUIDs, but sends one extra digit for both values
+        is_pro = minor >= 5000
+        temperature = major / 10 if is_pro else major
+        gravity = minor / 10000 if is_pro else minor / 1000
+
         tracker_data = {
             CONF_MAC: to_unformatted_mac(mac),
             CONF_UUID: to_uuid(uuid).replace('-', ''),
@@ -33,8 +38,8 @@ def parse_tilt(self, data: bytes, mac: bytes):
             CONF_PACKET: "no packet id",
             CONF_FIRMWARE: "Tilt",
             CONF_DATA: True,
-            CONF_TEMPERATURE: (major - 32) * 5 / 9,
-            CONF_GRAVITY: minor / 1000,
+            CONF_TEMPERATURE: (temperature - 32) * 5 / 9,
+            CONF_GRAVITY: gravity,
         } | tracker_data
     else:
         if self.report_unknown == "Tilt":
