@@ -91,6 +91,13 @@ class TestInode:
         assert sensor_msg["type"] == "iNode Care Sensor T"
         assert sensor_msg["temperature"] == 35.25
 
+    def test_inode_care_sensor_pt_temperature(self):
+        """Test that the iNode Care Sensor PT temperature is signed."""
+        sensor_msg = self._parse_care_sensor(0x9C, temperature=-8400)
+
+        assert sensor_msg["type"] == "iNode Care Sensor PT"
+        assert sensor_msg["temperature"] == 25.0
+
     def test_inode_care_sensor_motion(self):
         """Test that motion starts the motion timer."""
         sensor_msg = self._parse_care_sensor(0x91, position=0x8000)
@@ -112,8 +119,8 @@ class TestInode:
         assert self._parse_care_sensor(0x95, flags=0x98, ble_parser=ble_parser) is None
 
     @staticmethod
-    def _parse_care_sensor(device_id, position=0, flags=0, ble_parser=None):
+    def _parse_care_sensor(device_id, position=0, flags=0, ble_parser=None, temperature=0x0234):
         """Build a minimal Care Sensor packet for the temperature variants."""
-        payload = pack("<HHHHHHHQ", 0x1000, 0, position, 0x0234, 0, 0, 0, 0)
+        payload = pack("<HHHHHHHQ", 0x1000, 0, position, temperature & 0xFFFF, 0, 0, 0, 0)
         ble_parser = ble_parser or BleParser()
         return parse_inode(ble_parser, bytes((0, 0, flags, device_id)) + payload, b"\x01\x02\x03\x04\x05\x06")

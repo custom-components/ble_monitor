@@ -130,7 +130,8 @@ def parse_inode(self, data: bytes, mac: bytes):
                 temp = (175.72 * raw_t * 4 / 65536) - 46.85
                 temp = max(min(temp, 70), -30)
             elif device_id == 0x9C:
-                temp = 42.5 + raw_t / 480
+                # signed 16 bit value
+                temp = 42.5 + (raw_t - 0x10000 if raw_t > 0x7FFF else raw_t) / 480
             else:
                 temp = 0
             result.update({"temperature": temp})
