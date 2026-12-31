@@ -34,8 +34,8 @@ def parse_oral_b(self, data: bytes, mac: bytes):
     firmware = "Oral-B"
     result = {"firmware": firmware}
     if msg_length == 15:
-        (state, pressure, counter, mode, sector, sector_timer, no_of_sectors) = unpack(
-            ">BBHBBBB", data[7:15]
+        (state, pressure, minutes, seconds, mode, sector, sector_timer, no_of_sectors) = unpack(
+            ">BBBBBBBB", data[7:15]
         )
 
         if state == 3:
@@ -82,7 +82,7 @@ def parse_oral_b(self, data: bytes, mac: bytes):
         result.update({
             "toothbrush state": tb_state,
             "pressure": tb_pressure,
-            "counter": counter,
+            "counter": minutes * 60 + seconds,
             "mode": tb_mode,
             "sector": tb_sector,
             "sector timer": sector_timer,
