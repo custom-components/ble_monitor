@@ -10,6 +10,18 @@ from threading import Thread
 import aioblescan as aiobs
 import janus
 import voluptuous as vol
+from awesomeversion import AwesomeVersion
+from homeassistant.const import __version__ as HA_VERSION
+
+MIN_HA_VERSION = "2026.8.0"  # keep in sync with hacs.json
+
+if AwesomeVersion(HA_VERSION) < AwesomeVersion(MIN_HA_VERSION):
+    raise ImportError(
+        f"Passive BLE Monitor requires Home Assistant {MIN_HA_VERSION} or newer, "
+        f"but this instance runs {HA_VERSION}. Update Home Assistant, or install "
+        f"a ble_monitor release that supports {HA_VERSION}."
+    )
+
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import (CONF_DEVICES, CONF_DISCOVERY, CONF_MAC,
                                  CONF_NAME, CONF_TEMPERATURE_UNIT,
