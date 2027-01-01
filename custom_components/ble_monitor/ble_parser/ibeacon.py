@@ -12,6 +12,8 @@ from .helpers import to_mac, to_unformatted_mac, to_uuid
 _LOGGER = logging.getLogger(__name__)
 
 DEVICE_TYPE: Final = "iBeacon"
+# All Tile trackers send this UUID
+TILE_UUID: Final = bytes.fromhex("9D41000035D6F4DDBA60E7BD8DC491C0")
 
 
 def parse_ibeacon(self, data: bytes, mac: bytes):
@@ -48,3 +50,17 @@ def parse_ibeacon(self, data: bytes, mac: bytes):
         return None, None
 
     return sensor_data, tracker_data
+
+
+def tile_sensor_data(sensor_data: dict) -> dict:
+    """Return the iBeacon data of a Tile without UUID, so it is identified by its MAC address"""
+    return {
+        CONF_TYPE: "Tile",
+        CONF_PACKET: "no packet id",
+        CONF_FIRMWARE: "Tile",
+        CONF_DATA: True,
+        CONF_MAC: sensor_data[CONF_MAC],
+        CONF_MAJOR: sensor_data[CONF_MAJOR],
+        CONF_MINOR: sensor_data[CONF_MINOR],
+        CONF_MEASURED_POWER: sensor_data[CONF_MEASURED_POWER],
+    }

@@ -69,6 +69,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - Teltonika
 - Thermobeacon (Thermoplus, Brifit, Oria, Vivosun)
 - Thermopro
+- Tile
 - Tilt
 - UNI-T
 - Xiaogui (Scale)

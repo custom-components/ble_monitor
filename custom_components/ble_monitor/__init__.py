@@ -603,14 +603,14 @@ class HCIdump(Thread):
                     continue
         _LOGGER.debug("%s encryptors mac:key pairs loaded", len(self.aeskeys))
 
-        # prepare sensor whitelist to speedup parser
+        # prepare sensor whitelist to speedup parser, devices are only filtered when discovery is disabled
         if (
             isinstance(self.config[CONF_DISCOVERY], bool) and self.config[CONF_DISCOVERY] is False
         ):
             self.discovery = False
-            if self.config[CONF_DEVICES]:
-                for device in self.config[CONF_DEVICES]:
-                    self.sensor_whitelist.append(dict_get_or(device))
+        if self.config[CONF_DEVICES]:
+            for device in self.config[CONF_DEVICES]:
+                self.sensor_whitelist.append(dict_get_or(device))
 
         # remove duplicates from sensor whitelist
         self.sensor_whitelist = list(dict.fromkeys(self.sensor_whitelist))
