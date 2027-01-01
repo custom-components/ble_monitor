@@ -96,7 +96,8 @@ XIAOMI_TYPE_DICT = {
     0x4DCB: "MJTZC02YM",
     0x50FB: "ES3",
     0x5DB1: "MBS17",
-    0x64C5: "PTX-F1-Display"
+    0x64C5: "PTX-F1-Display",
+    0x7B27: "MES613",
 }
 
 # Structured objects for data conversions

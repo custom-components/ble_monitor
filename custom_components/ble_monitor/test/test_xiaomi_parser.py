@@ -973,6 +973,29 @@ class TestXiaomi:
         assert sensor_msg["rssi"] == -36
         assert tracker_msg is None
 
+    def test_Xiaomi_MES613(self):
+        """Test Xiaomi parser for MES613."""
+        self.aeskeys = {}
+        data_string = "043e2902010201f6e5d4c3b2a11d020106191695fe5859277ba2f6e5d4c3b2a17301fcb1040000f9e35893d8"
+        data = bytes(bytearray.fromhex(data_string))
+
+        aeskey = "00112233445566778899aabbccddeeff"
+        mac = data[7:13][::-1]
+        self.aeskeys[mac] = bytes.fromhex(aeskey)
+        # pylint: disable=unused-variable
+        ble_parser = BleParser(aeskeys=self.aeskeys)
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["firmware"] == "Xiaomi (MiBeacon V5 encrypted)"
+        assert sensor_msg["type"] == "MES613"
+        assert sensor_msg["mac"] == "A1B2C3D4E5F6"
+        assert sensor_msg["packet"] == 162
+        assert sensor_msg["data"]
+        assert sensor_msg["battery"] == 49
+        assert sensor_msg["rssi"] == -40
+        assert "battery" in MEASUREMENT_DICT["MES613"][0]
+        assert MANUFACTURER_DICT["MES613"] == "Xiaomi"
+
     def test_Xiaomi_T700(self):
         """Test Xiaomi parser for T700."""
         self.aeskeys = {}
