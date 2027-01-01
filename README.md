@@ -36,6 +36,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - BTHome
 - b-parasite
 - Chef iQ
+- CozyTime
 - Eddystone (TLM)
 - Ela
 - Govee
