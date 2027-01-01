@@ -1001,6 +1001,33 @@ class TestXiaomi:
         assert sensor_msg["end time"] == datetime.datetime(2023, 6, 29, 10, 50, 43)
         assert sensor_msg["rssi"] == -58
 
+    def test_Xiaomi_T700_duration(self):
+        """Test the brushing duration, calculated from the start and end messages."""
+        mac = bytes.fromhex("EDDE343F480C")
+        start, end = (
+            bytes.fromhex("043e" + length + "020102010c483f34deed" + payload + "c6")
+            for length, payload in (
+                ("27", "1b020106171695fe48580608c78c484817b88ac9e914000026105d03"),
+                ("28", "1c020106181695fe48580608c9480ef11281079733fc1400005644db41"),
+            )
+        )
+        ble_parser = BleParser(aeskeys={mac: bytes.fromhex("1330b99cded13258acc391627e9771f7")})
+
+        # The start of brushing was not received
+        assert "duration" not in ble_parser.parse_raw_data(end)[0]
+
+        sensor_msg, _ = ble_parser.parse_raw_data(start)
+        assert sensor_msg["toothbrush"] == 1
+        assert "duration" not in sensor_msg
+        sensor_msg, _ = ble_parser.parse_raw_data(end)
+        assert sensor_msg["toothbrush"] == 0
+        assert sensor_msg["duration"] == 121
+        assert "duration" in MEASUREMENT_DICT["T700"][1]
+
+        # The start that was received belongs to an older session
+        ble_parser.brushing_start[mac] = datetime.datetime(2023, 6, 28, 10, 50, 43)
+        assert "duration" not in ble_parser.parse_raw_data(end)[0]
+
     def test_Xiaomi_ZNMS16LM_fingerprint(self):
         """Test Xiaomi parser for ZNMS16LM."""
         data_string = "043e2a02010000918aeb441fd71e020106030295fe161695fe50449e0642918aeb441fd7060005ffffffff00a9"

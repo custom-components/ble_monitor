@@ -97,6 +97,7 @@ class BleParser:
 
         self.lpacket_ids = {}
         self.movements_list = {}
+        self.brushing_start = {}
         self.adv_priority = {}
         self.no_key_message = []
         self.unencrypted_message = []

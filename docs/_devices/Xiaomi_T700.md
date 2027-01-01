@@ -8,6 +8,7 @@ broadcasted_properties:
   - toothbrush
   - battery
   - score
+  - duration
   - rssi
 broadcasted_property_notes:
   - property: toothbrush
@@ -16,6 +17,8 @@ broadcasted_property_notes:
     note: After starting the toothbrush, the counter will count the time you used your toothbrush
   - property: score
     note: After finishing toothbrushing, the toothbrush will report a score
+  - property: duration
+    note: The brushing time in seconds, available after finishing toothbrushing. Both the start and the end of brushing have to be received.
 broadcast_rate:
 active_scan:
 encryption_key: yes
