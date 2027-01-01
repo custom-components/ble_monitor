@@ -2555,6 +2555,7 @@ AUTO_MANUFACTURER_DICT = {
     'Supramatic E4 BS'        : 'Hörmann',
     'IBS-TH'                  : 'Inkbird',
     'IBS-TH2/P01B'            : 'Inkbird',
+    'ITH-11/13/21-B'          : 'Inkbird',
     'JHT'                     : 'Jaalee',
     'TG-BT5-IN'               : 'Mikrotik',
     'TG-BT5-OUT'              : 'Mikrotik',

@@ -216,3 +216,37 @@ class TestInkbird:
         assert sensor_msg["type"] == device_type
         assert sensor_msg["temperature"] == temperature
         assert sensor_msg["battery"] == 33
+
+    # The values are checked against the tests of https://github.com/Bluetooth-Devices/inkbird-ble
+    @pytest.mark.parametrize("payload, temperature, humidity, battery", [
+        ("49241223052f0e0110026400000000000000", 27.0, 52.8, 100),  # ITH-13-B
+        ("49241223052ff000f9016400000400000000", 24.0, 50.5, 100),  # ITH-13-B
+        ("492407110098d80013026401900400000000", 21.6, 53.1, 100),  # ITH-21-B
+        ("49240812005efeff48036400640800000000", -0.2, 84.0, 100),  # ITH-11-B
+    ])
+    def test_inkbird_ith(self, payload, temperature, humidity, battery):
+        """Test Inkbird parser for ITH-11-B, ITH-13-B and ITH-21-B."""
+        sensor_msg, _ = BleParser().parse_raw_data(self.ith_advertisement(payload))
+
+        assert sensor_msg["firmware"] == "Inkbird"
+        assert sensor_msg["type"] == "ITH-11/13/21-B"
+        assert sensor_msg["mac"] == payload[:12].upper()
+        assert sensor_msg["temperature"] == temperature
+        assert sensor_msg["humidity"] == humidity
+        assert sensor_msg["battery"] == battery
+        assert sensor_msg["rssi"] == -75
+
+    @pytest.mark.parametrize("payload", [
+        "49240812005e0000ffff6400640800000000",  # humidity of 6553.5%
+        "49240812005e00005d03ff00640800000000",  # battery of 255%
+    ])
+    def test_inkbird_ith_invalid(self, payload):
+        """Test that advertisements with impossible values are ignored."""
+        assert BleParser().parse_raw_data(self.ith_advertisement(payload))[0] is None
+
+    @staticmethod
+    def ith_advertisement(payload):
+        """Return a scan response with the given manufacturer specific data."""
+        man_spec_data = bytes.fromhex(payload)
+        report = b"\x02\x01\x04\x00" + man_spec_data[5::-1] + b"\x14\x13\xff" + man_spec_data + b"\xb5"
+        return b"\x04\x3e" + bytes([len(report)]) + report

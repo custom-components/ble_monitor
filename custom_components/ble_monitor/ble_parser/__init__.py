@@ -402,6 +402,10 @@ class BleParser:
                     if local_name in ["sps", "tps"] and data_len == 0x0A:
                         sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
                         break
+                    # Inkbird ITH-11-B/ITH-13-B/ITH-21-B send their MAC address instead of a Company Identifier
+                    if comp_id == 0x2449 and data_len == 0x13 and man_spec_data[2:8] == mac:
+                        sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
+                        break
                     # CozyTime CT01 sends its MAC address instead of a Company Identifier
                     if data_len == 0x11 and man_spec_data[2:8] == mac[::-1]:
                         sensor_data = parse_cozytime(self, man_spec_data, mac)
