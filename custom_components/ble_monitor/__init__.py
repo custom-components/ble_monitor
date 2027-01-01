@@ -777,9 +777,10 @@ class HCIdump(Thread):
                                 self._event_loop.run_until_complete(
                                     btctrl[hci].send_scan_request(self._active)
                                 )
-                            except RuntimeError as error:
+                            except (RuntimeError, TypeError) as error:
+                                # TypeError is raised if the adapter didn't report its supported commands
                                 _LOGGER.error(
-                                    "HCIdump thread: Runtime error while sending scan request on hci%i: %s.",
+                                    "HCIdump thread: Error while sending scan request on hci%i: %s.",
                                     hci,
                                     error,
                                 )
