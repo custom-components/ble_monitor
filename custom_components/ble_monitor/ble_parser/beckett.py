@@ -13,6 +13,8 @@ _LOGGER = logging.getLogger(__name__)
 # R.W. Beckett Corporation      0x061A
 MFG_BLE_ID = 0x061A  # 1562
 BOOTLOADER_MASK = 0x8000  # 32768
+# Product key, name key, connectable flag and advertisement version
+BASE_PAYLOAD_LENGTH = 6
 # Shortest unwrapped payload with state fields: they end at offset 10, and the
 # last two bytes are the connectable flag and the advertisement version
 STATE_PAYLOAD_LENGTH = 12
@@ -261,6 +263,9 @@ def unwrap_mfg_data(mfg_data: bytes) -> Optional[BeckettMfgData]:
 
     buf = bytes(unwrapped)
     length = len(buf)
+    if length < BASE_PAYLOAD_LENGTH:
+        # The header fields would be empty, or overlap each other
+        raise ValueError(f"Beckett payload is too short: {length} bytes")
 
     # The last byte is advertisementVersion
     adv_version = buf[-1]
@@ -449,8 +454,7 @@ def parse_beckett(self, data: str, mac: bytes):
     try:
         mfg_data: BeckettMfgData = parse_mfg_data(data)
     except (IndexError, ValueError):
-        # Unknown product key (ValueError),
-        # or a payload that is too short (IndexError)
+        # Unknown product key or a payload that is too short
         log_unknown()
         return None
 

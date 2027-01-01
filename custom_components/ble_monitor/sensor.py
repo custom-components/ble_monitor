@@ -275,7 +275,11 @@ class BLEupdater:
 
                     # store found readings per device
                     for measurement in device_sensors:
-                        if data.get(measurement) is not None:
+                        if data.get(measurement) is not None or (
+                            # burner attributes change even without a new value
+                            measurement in data
+                            and isinstance(sensors[measurement], OilBurnerStateSensor)
+                        ):
                             entity = sensors[measurement]
                             if device_model in AUTO_MANUFACTURER_DICT:
                                 if entity.update_behavior in ["Instantly", "StateChange"]:
@@ -996,11 +1000,14 @@ class OilBurnerStateSensor(InstantUpdateSensor):
 
     def collect(self, data, period_cnt, batt_attr=None):
         """Measurements collector."""
+        # A missing value keeps the last known one, for the sensor and its attributes
         attributes = {
             key: data[key]
             for key in ("burner_state", "burner_last_end_cause", "burner_cycle_count")
-            if key in data
+            if data.get(key) is not None
         }
+        if data[self.entity_description.key] is None:
+            data = {**data, self.entity_description.key: self._state}
         # The attributes can change while the value of this sensor stays the same
         unchanged = self._state == data[self.entity_description.key] and all(
             self._extra_state_attributes.get(key) == value

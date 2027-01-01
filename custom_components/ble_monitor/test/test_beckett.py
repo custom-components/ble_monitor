@@ -1,11 +1,13 @@
 """The tests for the Beckett ble_parser."""
 
+import asyncio
 import logging
+from types import SimpleNamespace
 
 import pytest
 from ble_monitor.ble_parser import BleParser
 from ble_monitor.const import SENSOR_TYPES
-from ble_monitor.sensor import OilBurnerStateSensor
+from ble_monitor.sensor import BLEupdater, OilBurnerStateSensor
 from homeassistant.const import CONF_DEVICES
 
 MFG_BLE_PREFIX = [0x06, 0x1A]  # 0x061A aka 1562
@@ -91,6 +93,14 @@ TRUNCATED_PACKETS = [
     ("043E2E0D011300018E14A88142F50100FF7FBC0000000000000000001402010610FF1A0606CCC408C0CD0BD6C519D6F211", "Genisys7505", "Genisys_7505_7575"),
     ("043E290D011300018E14A88142F50100FF7FBC0000000000000000000F0201060BFF1A0606CCC40AC2CD05D0", "Genisys75xx", "Genisys_7565"),
     ("043E290D011300018E14A88142F50100FF7FBC0000000000000000000F0201060BFF1A0606CCC408C0CD0BDE", "Genisys7505", "Genisys_7505_7575"),
+]
+
+# LegacyGenisys payloads too short to hold the product, name, flag and version
+TOO_SHORT_PACKETS = [
+    "043E250D011300018E14A88142F50100FF7FBC0000000000000000000B02010607FF1A0606CCC408",
+    "043E260D011300018E14A88142F50100FF7FBC0000000000000000000C02010608FF1A0606CCC408C1",
+    "043E270D011300018E14A88142F50100FF7FBC0000000000000000000D02010609FF1A0606CCC408C0CC",
+    "043E280D011300018E14A88142F50100FF7FBC0000000000000000000E0201060AFF1A0606CCC408C0CD0A",
 ]
 
 # Captured from a real Genisys 7565 (MAC replaced): packet, state, cycle count
@@ -381,3 +391,38 @@ def test_beckett_sensor_attributes_follow_changes(key, value):
     sensor.collect({**KNOWN_OUTPUT, key: value}, 1)
     assert sensor.pending_update is True
     assert sensor.extra_state_attributes[key] == value
+
+
+@pytest.mark.parametrize("packet", TOO_SHORT_PACKETS)
+def test_beckett_too_short_for_header(packet, caplog):
+    """A payload without the header fields is not a device."""
+    ble_parser = BleParser(report_unknown="Beckett")
+    with caplog.at_level(logging.INFO):
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(unhex(packet))
+    assert sensor_msg is None
+    assert "UNKNOWN Beckett DEVICE" in caplog.text
+
+
+async def test_beckett_sensors_without_new_values():
+    """A bootloader report updates every attribute and keeps the cycle count."""
+    queue = asyncio.Queue()
+    for packet in (INPUT_PACKET, LEGACY_BOOTLOADER_PACKET):
+        queue.put_nowait(BleParser().parse_raw_data(unhex(packet))[0])
+    queue.put_nowait(None)
+    source = SimpleNamespace(async_q=queue)
+    config = {
+        "period": 60, CONF_DEVICES: [], "use_median": False,
+        "restore_state": False, "log_spikes": False,
+    }
+    monitor = SimpleNamespace(dataqueue={"measuring": source}, config=config)
+    entities = []
+    await BLEupdater(monitor, entities.extend, "entry_id").async_run(None)
+    sensors = {entity.entity_description.key: entity for entity in entities}
+
+    assert sensors["burner_cycle_count"].native_value == 20319
+    assert sensors["burner_state"].native_value == "Bootloader"
+    for key in ("burner_serial", "burner_state", "burner_cycle_count"):
+        attributes = sensors[key].extra_state_attributes
+        assert attributes["burner_state"] == "Bootloader"
+        assert attributes["burner_last_end_cause"] == "Bootloader"
+        assert attributes["burner_cycle_count"] == 20319
