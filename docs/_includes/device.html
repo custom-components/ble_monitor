@@ -21,12 +21,17 @@
       {% endfor %}
     </div>
 
-    <div class="d-flex device-image">
-      <img src="{{site.baseurl}}/assets/images/{{ include.device.image}}" alt="{{include.device.model}}" />
-      {% if include.device.physical_description %}
-        <div class="text-center">{{ include.device.physical_description}}</div>
-      {% endif %}
-    </div>
+    {% assign device_image = include.device.image | strip %}
+    {% if device_image != '' or include.device.physical_description %}
+      <div class="d-flex device-image">
+        {% if device_image != '' %}
+          <img src="{{ site.baseurl }}/assets/images/{{ device_image }}" alt="{{ include.device.model }}" />
+        {% endif %}
+        {% if include.device.physical_description %}
+          <div class="text-center">{{ include.device.physical_description }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
   </div>
 
   <dl>
