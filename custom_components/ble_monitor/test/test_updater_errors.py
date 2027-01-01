@@ -9,7 +9,7 @@ from ble_monitor.binary_sensor import BLEupdaterBinary
 from ble_monitor.const import DOMAIN
 from ble_monitor.device_tracker import BLEupdaterTracker
 from ble_monitor.sensor import BLEupdater
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockEntityPlatform
 
 import ble_monitor
 
@@ -157,3 +157,28 @@ def test_scanner_survives_reset_of_unknown_adapter():
             dump.join()
     assert alive
     reset.assert_called_once_with(7)
+
+
+async def test_missing_reading_clears_state(hass):
+    """The state is unknown if a probe is disconnected, until it is connected again."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    platform = MockEntityPlatform(hass, domain="sensor", platform_name=DOMAIN)
+    platform.config_entry = entry
+    queue = asyncio.Queue()
+    monitor = SimpleNamespace(dataqueue={"measuring": SimpleNamespace(async_q=queue)}, config=CONFIG)
+
+    def add_entities(entities):
+        hass.async_create_task(platform.async_add_entities(entities))
+
+    updater = asyncio.create_task(BLEupdater(monitor, add_entities, entry.entry_id).async_run(hass))
+    states = []
+    for temperature in [21.0, 21.0, None, None, 22.0]:
+        queue.put_nowait({**COMMON, "mac": "C53732321233", "type": "H5184", "temperature probe 1": temperature})
+        for _ in range(5):
+            await asyncio.sleep(0.01)
+        state = hass.states.get("sensor.c53732321233_ble_temperature_probe_1_c53732321233")
+        states.append(state.state if state else None)
+    queue.put_nowait(None)
+    await updater
+    assert states[1:] == ["21.0", "unknown", "unknown", "22.0"]
