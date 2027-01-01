@@ -301,6 +301,9 @@ class BLEupdater:
                                         entity.rssi_values = rssi[key].copy()
                                         entity.async_schedule_update_ha_state(True)
                                         entity.pending_update = False
+                        elif measurement in data and isinstance(sensors[measurement], MeasuringSensor):
+                            # The device reports that it has no reading, e.g. a probe that is not connected
+                            sensors[measurement].clear()
                     data = None
                 except Exception:  # one bad message must not stop the updater
                     _LOGGER.exception("Error processing data: %s", data)
@@ -706,6 +709,14 @@ class MeasuringSensor(BaseSensor):
         if batt_attr is not None:
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
+
+    def clear(self):
+        """Set the state to unknown."""
+        self._measurements.clear()
+        self.pending_update = False
+        if self.enabled and self.ready_for_update and self._state is not None:
+            self._state = None
+            self.async_schedule_update_ha_state()
 
     async def async_update(self):
         """Update sensor state and attributes."""
