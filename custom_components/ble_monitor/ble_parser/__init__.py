@@ -17,6 +17,7 @@ from .chefiq import parse_chefiq
 from .const import JAALEE_TYPES, TILT_TYPES
 from .cozytime import parse_cozytime
 from .eddystone_tlm import parse_eddystone_tlm
+from .futula import parse_futula
 from .govee import parse_govee
 from .grundfos import parse_grundfos
 from .helpers import to_mac, to_unformatted_mac, to_uuid
@@ -554,6 +555,10 @@ class BleParser:
                     elif comp_id == 0xFFFF and man_spec_data[4:6] == b"\xee\x1b" and mac == b"\x66\x55\x44\x33\x22\x11":
                         # Sonoff
                         sensor_data = parse_sonoff(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0xFF64 and data_len == 0x14 and man_spec_data[4:10] == mac:
+                        # Futula
+                        sensor_data = parse_futula(self, man_spec_data, mac)
                         break
                     elif comp_id == 0xFFFF and data_len == 0x1E:
                         # Kegtron
