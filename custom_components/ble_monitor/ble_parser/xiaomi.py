@@ -11,6 +11,9 @@ from .helpers import is_unencrypted_with_key, to_mac, to_unformatted_mac
 
 _LOGGER = logging.getLogger(__name__)
 
+# Longest brushing session in seconds
+MAX_BRUSHING_DURATION = 1800
+
 # Device type dictionary
 # {device type code: device name}
 XIAOMI_TYPE_DICT = {
@@ -1798,6 +1801,15 @@ def parse_xiaomi(self, data: bytes, mac: bytes):
                     if self.report_unknown == "Xiaomi":
                         _LOGGER.info("%s, UNKNOWN dataobject in payload! Adv: %s", sinfo, data.hex())
             payload_start = next_start
+
+        # the start and end of brushing are sent in separate messages
+        if "start time" in result:
+            self.brushing_start[mac] = result["start time"]
+        elif "end time" in result and mac in self.brushing_start:
+            duration = (result["end time"] - self.brushing_start.pop(mac)).total_seconds()
+            # a longer time means that the start of this session was missed
+            if 0 <= duration <= MAX_BRUSHING_DURATION:
+                result["duration"] = int(duration)
 
     return result
 
