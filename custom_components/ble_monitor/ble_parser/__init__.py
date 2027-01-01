@@ -19,6 +19,7 @@ from .const import JAALEE_TYPES, TILT_TYPES
 from .cozytime import parse_cozytime
 from .eddystone_tlm import parse_eddystone_tlm
 from .futula import parse_futula
+from .garnet import parse_garnet
 from .govee import parse_govee
 from .grundfos import parse_grundfos
 from .helpers import to_mac, to_unformatted_mac, to_uuid
@@ -450,6 +451,10 @@ class BleParser:
                     elif comp_id == 0x0131:
                         # Oras
                         sensor_data = parse_oras(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0x0CC0 and data_len == 0x11:
+                        # Garnet SeeLevel II 709-BTP7
+                        sensor_data = parse_garnet(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x0157 and data_len == 0x1B:
                         # Miband
