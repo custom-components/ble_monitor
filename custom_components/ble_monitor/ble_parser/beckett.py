@@ -15,6 +15,9 @@ MFG_BLE_ID = 0x061A  # 1562
 BOOTLOADER_MASK = 0x8000  # 32768
 # Product key, name key, connectable flag and advertisement version
 BASE_PAYLOAD_LENGTH = 6
+# Shortest unwrapped payload with a serial: it ends at offset 20, before the
+# connectable flag and the advertisement version
+SERIAL_PAYLOAD_LENGTH = 22
 # Shortest unwrapped payload with state fields: they end at offset 10, and the
 # last two bytes are the connectable flag and the advertisement version
 STATE_PAYLOAD_LENGTH = 12
@@ -270,7 +273,7 @@ def unwrap_mfg_data(mfg_data: bytes) -> Optional[BeckettMfgData]:
     # The last byte is advertisementVersion
     adv_version = buf[-1]
     serial_num: Optional[int] = None
-    if adv_version == 1 and length >= 20:
+    if adv_version == 1 and length >= SERIAL_PAYLOAD_LENGTH:
         serial_num = int.from_bytes(buf[16:20], "big")
 
     # Read D = uint16 at offset 0 (big-endian)

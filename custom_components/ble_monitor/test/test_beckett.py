@@ -103,6 +103,12 @@ TOO_SHORT_PACKETS = [
     "043E280D011300018E14A88142F50100FF7FBC0000000000000000000E0201060AFF1A0606CCC408C0CD0A",
 ]
 
+# INPUT_PACKET, cut to 20 and 21 unwrapped bytes: the serial does not fit
+SHORT_SERIAL_PACKETS = [
+    "043E370D011300018E14A88142F50100FF7FBC0000000000000000001D02010619FF1A0606CCC408C0CD0BDECD2BB3DA6582F160611063413661",
+    "043E380D011300018E14A88142F50100FF7FBC0000000000000000001E0201061AFF1A0606CCC408C0CD0BDECD2BB3DA6582F160611063411B4D7D",
+]
+
 # Captured from a real Genisys 7565 (MAC replaced): packet, state, cycle count
 OIL_CAPTURES = [
     # Standby
@@ -426,3 +432,10 @@ async def test_beckett_sensors_without_new_values():
         assert attributes["burner_state"] == "Bootloader"
         assert attributes["burner_last_end_cause"] == "Bootloader"
         assert attributes["burner_cycle_count"] == 20319
+
+
+@pytest.mark.parametrize("packet", SHORT_SERIAL_PACKETS)
+def test_beckett_too_short_for_serial(packet):
+    """The trailing flag and version are not read as part of the serial."""
+    sensor_msg, tracker_msg = BleParser().parse_raw_data(unhex(packet))
+    assert sensor_msg == {**KNOWN_OUTPUT, "burner_serial": None}
