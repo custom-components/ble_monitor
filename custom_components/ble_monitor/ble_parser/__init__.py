@@ -55,6 +55,7 @@ from .thermopro import parse_thermopro
 from .thermosafer import parse_thermosafer
 from .tilt import parse_tilt
 from .unit import parse_unit
+from .victron import parse_victron
 from .xiaogui import parse_xiaogui
 from .xiaomi import parse_xiaomi
 
@@ -456,6 +457,10 @@ class BleParser:
                     elif comp_id == 0x0499:
                         # Ruuvitag V3/V5
                         sensor_data = parse_ruuvitag(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0x02E1 and data_len >= 0x0F and man_spec_data[4] == 0x10:
+                        # Victron Instant readout
+                        sensor_data = parse_victron(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x0757:
                         # Teltonika (Ela rebrand)

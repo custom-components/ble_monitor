@@ -2532,6 +2532,8 @@ AUTO_MANUFACTURER_DICT = {
     'ES3'                     : 'Linptech',
 	'TMS'                     : 'Michelin',
     'THB1'                    : 'Vivosun',
+    'Victron Battery Monitor' : 'Victron Energy',
+    'Victron Solar Charger'   : 'Victron Energy',
 }
 
 
@@ -2701,6 +2703,7 @@ REPORT_UNKNOWN_LIST = [
     "Thermobeacon",
     "Tilt",
     "UNI-T",
+    "Victron",
     "Xiaogui",
     "Xiaomi",
     "Other",
