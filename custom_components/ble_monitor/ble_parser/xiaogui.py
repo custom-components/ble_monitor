@@ -55,6 +55,16 @@ def parse_xiaogui(self, data: bytes, mac: bytes):
             result.update({"weight unit": "kg"})
             result.update({"impedance": impedance / 10})
             result.update({"stabilized": 1})
+        elif stablilized_byte in [0x04, 0x05]:
+            device_type = "HD02"
+            # The frame counter of this scale is always 0, so use the weight to filter duplicates
+            packet_id = weight << 8 | stablilized_byte
+            result.update({"packet": packet_id})
+            result.update({"non-stabilized weight": weight / 100})
+            result.update({"weight unit": "kg"})
+            result.update({"stabilized": stablilized_byte & 1})
+            if stablilized_byte & 1:
+                result.update({"weight": weight / 100})
         else:
             _LOGGER.error(
                 "Stabilized byte of Xiaogui scale is reporting a new value, "
