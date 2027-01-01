@@ -39,6 +39,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - CozyTime
 - Eddystone (TLM)
 - Ela
+- Futula (Scale)
 - Govee
 - Grundfos
 - HolyIOT
