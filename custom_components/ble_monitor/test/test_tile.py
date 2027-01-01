@@ -1,7 +1,11 @@
 """Tests for Tile trackers, which all send the same iBeacon UUID."""
+from uuid import UUID
+
 import pytest
 from ble_monitor.ble_parser import BleParser
 from ble_monitor.ble_parser.ibeacon import TILE_UUID
+
+import ble_monitor
 
 MACS = [bytes.fromhex(mac) for mac in ("E25FCBD82BBB", "ED86589E07A7")]
 MAJOR_MINOR = [(11195, 4500), (1959, 11278)]
@@ -39,9 +43,17 @@ def test_only_whitelisted_tile():
     assert parse(parser, 1)[0] is None
 
 
-def test_tile_configured_by_uuid():
-    """A Tile that is configured by UUID keeps working."""
-    parser = BleParser(discovery=False, sensor_whitelist=[TILE_UUID], tracker_whitelist=[TILE_UUID])
-    sensor, tracker = parse(parser, 0)
+@pytest.mark.parametrize("discovery", [True, False])
+def test_tile_configured_by_uuid(discovery):
+    """A Tile that is configured by UUID keeps working, with and without discovery."""
+    config = {
+        "active_scan": False,
+        "devices": [{"uuid": str(UUID(bytes=TILE_UUID)), "track_device": True}],
+        "discovery": discovery,
+        "hci_interface": [0],
+        "report_unknown": "Off",
+    }
+    dump = ble_monitor.HCIdump(config, {"binary": None, "measuring": None, "tracker": None})
+    sensor, tracker = parse(dump.ble_parser, 0)
     assert sensor["type"] == "iBeacon"
     assert sensor["uuid"] == tracker["uuid"] == TILE_UUID.hex()
