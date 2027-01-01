@@ -1815,7 +1815,7 @@ def decrypt_mibeacon_v4_v5(self, data, i, mac):
             return None
     except KeyError:
         # no encryption key found
-        if mac not in self.no_key_message:
+        if mac not in self.no_key_message and (self.discovery or mac in self.sensor_whitelist):
             _LOGGER.error("No encryption key found for device with MAC %s", to_mac(mac))
             self.no_key_message.append(mac)
         if _LOGGER.isEnabledFor(logging.DEBUG):
