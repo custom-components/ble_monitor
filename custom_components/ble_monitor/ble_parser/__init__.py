@@ -7,6 +7,7 @@ from .airmentor import parse_airmentor
 from .almendo import parse_almendo
 from .altbeacon import parse_altbeacon
 from .amazfit import parse_amazfit
+from .aranet import parse_aranet
 from .atc import parse_atc
 from .beckett import parse_beckett
 from .bluemaestro import parse_bluemaestro
@@ -467,6 +468,10 @@ class BleParser:
                     elif comp_id == 0x0499:
                         # Ruuvitag V3/V5
                         sensor_data = parse_ruuvitag(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0x0702 and data_len == 0x1B and man_spec_data[4] == 0x01:
+                        # Aranet2
+                        sensor_data = parse_aranet(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x0757:
                         # Teltonika (Ela rebrand)
