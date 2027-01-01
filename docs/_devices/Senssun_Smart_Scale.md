@@ -14,4 +14,5 @@ active_scan:
 encryption_key:
 custom_firmware:
 notes:
+  - Also sold as HealthSense BS161.
 ---

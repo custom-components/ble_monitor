@@ -574,8 +574,11 @@ class BleParser:
                         # Laica
                         sensor_data = parse_laica(self, man_spec_data, mac)
                         break
-                    elif comp_id == 0x0100 and data_len == 0x14:
-                        # Senssun IF_B7
+                    elif data_len == 0x14 and (
+                        comp_id == 0x0100
+                        or (comp_id == 0x0085 and man_spec_data[4:7] == b"\x02\x03\x11")
+                    ):
+                        # Senssun IF_B7, also sold as HealthSense BS161
                         sensor_data = parse_senssun(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x061A:

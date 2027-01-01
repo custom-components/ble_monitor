@@ -26,3 +26,24 @@ class TestSenssun:
         assert sensor_msg["stabilized"] == 1
         assert sensor_msg["impedance"] == 180
         assert sensor_msg["rssi"] == -59
+
+    def test_healthsense_bs161(self):
+        """Test Senssun parser for HealthSense BS161, which uses another Company Identifier."""
+        ble_parser = BleParser()
+
+        def parse(data):
+            payload = bytes.fromhex("020106060949465f423714ff850002031164fb0109f993" + data)
+            report = b"\x02\x01\x03\x00" + bytes.fromhex("93f90901fb64") + bytes([len(payload)]) + payload + b"\xc5"
+            return ble_parser.parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)[0]
+
+        sensor_msg = parse("01042e000001376b")
+
+        assert sensor_msg["firmware"] == "Senssun"
+        assert sensor_msg["type"] == "Senssun Smart Scale"
+        assert sensor_msg["mac"] == "64FB0109F993"
+        assert sensor_msg["packet"] == "01042e000001"
+        assert sensor_msg["data"]
+        assert sensor_msg["weight"] == 10.7
+        assert sensor_msg["stabilized"] == 0
+        assert sensor_msg["impedance"] == 0
+        assert sensor_msg["rssi"] == -59
