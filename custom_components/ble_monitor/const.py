@@ -2479,6 +2479,7 @@ AUTO_MANUFACTURER_DICT = {
     'Acconeer XM122'          : 'Acconeer',
     'Acconeer XM126'          : 'Acconeer',
     'Amazfit Smart Scale'     : 'Amazfit',
+    'Aranet2'                 : 'Aranet',
     'Blustream'               : 'Blustream',
     'BTHome'                  : 'BTHome',
     'CQ60'                    : 'Chef iQ',

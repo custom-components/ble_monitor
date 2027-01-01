@@ -29,6 +29,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - Acconeer
 - Air Mentor
 - Amazfit
+- Aranet (Aranet2)
 - ATC (custom firmware for Xiaomi/Qingping sensors)
 - BlueMaestro
 - Blustream (Taylor TaylorSense, D'Addario Humiditrak)
