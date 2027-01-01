@@ -301,6 +301,9 @@ class BLEupdater:
                                         entity.rssi_values = rssi[key].copy()
                                         entity.async_schedule_update_ha_state(True)
                                         entity.pending_update = False
+                        elif measurement in data and isinstance(sensors[measurement], MeasuringSensor):
+                            # The device reports that it has no reading, e.g. a probe that is not connected
+                            sensors[measurement].clear()
                     data = None
                 except Exception:  # one bad message must not stop the updater
                     _LOGGER.exception("Error processing data: %s", data)
@@ -707,6 +710,14 @@ class MeasuringSensor(BaseSensor):
             self._extra_state_attributes[ATTR_BATTERY_LEVEL] = batt_attr
         self.pending_update = True
 
+    def clear(self):
+        """Set the state to unknown."""
+        self._measurements.clear()
+        self.pending_update = False
+        if self.enabled and self.ready_for_update and self._state is not None:
+            self._state = None
+            self.async_schedule_update_ha_state()
+
     async def async_update(self):
         """Update sensor state and attributes."""
         textattr = ""
@@ -1023,8 +1034,8 @@ class AccelerationSensor(InstantUpdateSensor):
         self._extra_state_attributes['mac_address' if self.is_beacon else 'uuid'] = dict_get_or_normalize(
             data, CONF_MAC, CONF_UUID
         )
-        if "acceleration unit" in data:
-            self._attr_native_unit_of_measurement = data["acceleration unit"]
+        if f"{self.entity_description.key} unit" in data:
+            self._attr_native_unit_of_measurement = data[f"{self.entity_description.key} unit"]
         else:
             self._attr_native_unit_of_measurement = (
                 self.entity_description.native_unit_of_measurement
@@ -1062,7 +1073,9 @@ class WeightSensor(InstantUpdateSensor):
                     self._extra_state_attributes["impedance"] = "unavailable"
         if "impedance" in data:
             self._extra_state_attributes["impedance"] = data["impedance"]
-        if "weight unit" in data:
+        if f"{self.entity_description.key} unit" in data:
+            self._attr_native_unit_of_measurement = data[f"{self.entity_description.key} unit"]
+        elif "weight unit" in data and not self.entity_description.key.startswith("weight "):
             self._attr_native_unit_of_measurement = data["weight unit"]
         else:
             self._attr_native_unit_of_measurement = UnitOfMass.KILOGRAMS
@@ -1124,8 +1137,8 @@ class PowerSensor(InstantUpdateSensor):
         self._extra_state_attributes['mac_address' if self.is_beacon else 'uuid'] = dict_get_or_normalize(
             data, CONF_MAC, CONF_UUID
         )
-        if "power unit" in data:
-            self._attr_native_unit_of_measurement = data["power unit"]
+        if f"{self.entity_description.key} unit" in data:
+            self._attr_native_unit_of_measurement = data[f"{self.entity_description.key} unit"]
         else:
             self._attr_native_unit_of_measurement = (
                 self.entity_description.native_unit_of_measurement
@@ -1224,7 +1237,7 @@ class DimmerSensor(PressSensor):
         """Initialize the sensor."""
         super().__init__(config, key, devtype, firmware, entity_description, manufacturer)
         self._dimmer = self.entity_description.key
-        self._steps = "steps"
+        self._steps = self._dimmer.replace("dimmer", "steps")
 
     def collect(self, data, period_cnt, batt_attr=None):
         """Measurements collector."""

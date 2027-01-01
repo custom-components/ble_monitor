@@ -1,7 +1,7 @@
 """Constants for the Passive BLE monitor integration."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass, BinarySensorEntityDescription)
@@ -16,6 +16,8 @@ from homeassistant.const import (LIGHT_LUX, PERCENTAGE,
                                  UnitOfRatio, UnitOfTemperature, UnitOfTime,
                                  UnitOfVolume)
 from homeassistant.helpers.entity import EntityCategory
+
+from .ble_parser.bthome_const import MEAS_TYPES
 
 DOMAIN = "ble_monitor"
 PLATFORMS = [
@@ -1152,6 +1154,18 @@ SENSOR_TYPES: tuple[BLEMonitorSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     BLEMonitorSensorEntityDescription(
+        key="fresh tank 2",
+        sensor_class="MeasuringSensor",
+        update_behavior="Averaging",
+        name="fresh tank 2",
+        unique_id="fresh_tank_2_",
+        icon="mdi:storage-tank-outline",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=None,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    BLEMonitorSensorEntityDescription(
         key="black tank",
         sensor_class="MeasuringSensor",
         update_behavior="Averaging",
@@ -1164,11 +1178,47 @@ SENSOR_TYPES: tuple[BLEMonitorSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     BLEMonitorSensorEntityDescription(
+        key="black tank 2",
+        sensor_class="MeasuringSensor",
+        update_behavior="Averaging",
+        name="black tank 2",
+        unique_id="black_tank_2_",
+        icon="mdi:storage-tank-outline",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=None,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    BLEMonitorSensorEntityDescription(
         key="grey tank",
         sensor_class="MeasuringSensor",
         update_behavior="Averaging",
         name="grey tank",
         unique_id="grey_tank_",
+        icon="mdi:storage-tank-outline",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=None,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    BLEMonitorSensorEntityDescription(
+        key="grey tank 2",
+        sensor_class="MeasuringSensor",
+        update_behavior="Averaging",
+        name="grey tank 2",
+        unique_id="grey_tank_2_",
+        icon="mdi:storage-tank-outline",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=None,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    BLEMonitorSensorEntityDescription(
+        key="grey tank 3",
+        sensor_class="MeasuringSensor",
+        update_behavior="Averaging",
+        name="grey tank 3",
+        unique_id="grey_tank_3_",
         icon="mdi:storage-tank-outline",
         native_unit_of_measurement=PERCENTAGE,
         device_class=None,
@@ -2272,6 +2322,7 @@ MEASUREMENT_DICT = {
     'MS3'                     : [["temperature", "battery", "rssi"], [], []],
     'Thermosafer'             : [["temperature", "battery", "rssi"], [], []],
     'CT01'                    : [["temperature", "humidity", "battery", "rssi"], [], []],
+    'BM6'                     : [["battery", "rssi"], [], []],
     'UT363BT'                 : [["rssi"], ["speed"], []],
 	'TMS'                     : [["temperature", "voltage", "pressure", "count", "steps", "text", "rssi"], [], []],
     'S-MATE'                  : [["rssi"], ["three btn switch left", "three btn switch middle", "three btn switch right"], []],
@@ -2479,11 +2530,14 @@ AUTO_MANUFACTURER_DICT = {
     'Acconeer XM122'          : 'Acconeer',
     'Acconeer XM126'          : 'Acconeer',
     'Amazfit Smart Scale'     : 'Amazfit',
+    'Aranet2'                 : 'Aranet',
     'Blustream'               : 'Blustream',
+    'BM6'                     : 'Quicklynks',
     'BTHome'                  : 'BTHome',
     'CQ60'                    : 'Chef iQ',
     'CT01'                    : 'CozyTime',
     'SeeLevel II 709-BTP3'    : 'Garnet Instruments Ltd',
+    'SeeLevel II 709-BTP7'    : 'Garnet Instruments Ltd',
     'Kitchen Scale 5'         : 'Futula',
     'MI401'                   : 'Grundfos',
     'Genisys75xx'             : 'Beckett',
@@ -2501,6 +2555,7 @@ AUTO_MANUFACTURER_DICT = {
     'Supramatic E4 BS'        : 'Hörmann',
     'IBS-TH'                  : 'Inkbird',
     'IBS-TH2/P01B'            : 'Inkbird',
+    'ITH-11/13/21-B'          : 'Inkbird',
     'JHT'                     : 'Jaalee',
     'TG-BT5-IN'               : 'Mikrotik',
     'TG-BT5-OUT'              : 'Mikrotik',
@@ -2581,6 +2636,7 @@ AUTO_SENSOR_LIST = [
     "ambient temperature",
     "battery",
     "black tank",
+    "black tank 2",
     "button",
     "chemical tank",
     "chemical tank 2",
@@ -2596,11 +2652,14 @@ AUTO_SENSOR_LIST = [
     "energy",
     "flow",
     "fresh tank",
+    "fresh tank 2",
     "galley tank",
     "galley tank 2",
     "gas",
     "gravity",
     "grey tank",
+    "grey tank 2",
+    "grey tank 3",
     "gyroscope",
     "humidity",
     "humidity probe 1",
@@ -2652,6 +2711,36 @@ AUTO_SENSOR_LIST = [
     "water pressure",
     "weight",
 ]
+
+
+# BTHome devices can send multiple measurements of the same type. The second and following
+# measurements are numbered, e.g. "opening 2". A legacy advertisement fits 11 measurements.
+BTHOME_MAX_SAME_TYPE = 11
+
+
+def numbered_descriptions(descriptions):
+    """Return the descriptions of the second and following BTHome measurements of the same type."""
+    meas_formats = {meas_type.meas_format for meas_type in MEAS_TYPES.values()}
+    return tuple(
+        replace(
+            description,
+            key=f"{description.key} {number}",
+            name=f"{description.name} {number}",
+            unique_id=f"{description.unique_id}{number}_",
+        )
+        for description in descriptions
+        if description.key in meas_formats
+        for number in range(2, BTHOME_MAX_SAME_TYPE + 1)
+    )
+
+
+BTHOME_NUMBERED_BINARY_SENSOR_TYPES = numbered_descriptions(BINARY_SENSOR_TYPES)
+BINARY_SENSOR_TYPES += BTHOME_NUMBERED_BINARY_SENSOR_TYPES
+AUTO_BINARY_SENSOR_LIST += [description.key for description in BTHOME_NUMBERED_BINARY_SENSOR_TYPES]
+
+BTHOME_NUMBERED_SENSOR_TYPES = numbered_descriptions(SENSOR_TYPES)
+SENSOR_TYPES += BTHOME_NUMBERED_SENSOR_TYPES
+AUTO_SENSOR_LIST += [description.key for description in BTHOME_NUMBERED_SENSOR_TYPES]
 
 
 # Selection list for report_uknown

@@ -63,7 +63,7 @@ from .const import (AES128KEY24_REGEX, AES128KEY32_REGEX,
                     REPORT_UNKNOWN_LIST, SERVICE_CLEANUP_ENTRIES,
                     SERVICE_PARSE_DATA)
 from .helper import (config_validation_uuid, dict_get_or, dict_get_or_clean,
-                     identifier_clean)
+                     identifier_clean, identifier_normalize)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -472,6 +472,15 @@ async def async_remove_config_entry_device(
         device_entry.id
     )
 
+    # Without discovery, the configured devices are the only ones that are added. Remove the device
+    # from the configuration as well, otherwise it is added again by the next advertisement.
+    options = config_entry.options
+    if options.get(CONFIG_IS_FLOW) and not options.get(CONF_DISCOVERY, DEFAULT_DISCOVERY):
+        ids = {identifier for domain, identifier in device_entry.identifiers if domain == DOMAIN}
+        devices = [dev for dev in options.get(CONF_DEVICES, []) if identifier_normalize(dict_get_or(dev)).upper() not in ids]
+        if len(devices) != len(options.get(CONF_DEVICES, [])):
+            hass.config_entries.async_update_entry(config_entry, options={**options, CONF_DEVICES: devices})
+
     # Return True to indicate that this integration is ready to have the device removed
     # The device registry will take care of actual removal when appropriate
     return True
@@ -777,9 +786,10 @@ class HCIdump(Thread):
                                 self._event_loop.run_until_complete(
                                     btctrl[hci].send_scan_request(self._active)
                                 )
-                            except RuntimeError as error:
+                            except (RuntimeError, TypeError) as error:
+                                # TypeError is raised if the adapter didn't report its supported commands
                                 _LOGGER.error(
-                                    "HCIdump thread: Runtime error while sending scan request on hci%i: %s.",
+                                    "HCIdump thread: Error while sending scan request on hci%i: %s.",
                                     hci,
                                     error,
                                 )

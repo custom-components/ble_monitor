@@ -50,6 +50,16 @@ def decode_humi_from_4_bytes(packet_value: int) -> float:
     return float(int((packet_value % 1000000) / 1000) / 10)
 
 
+def decode_temps_probe(packet_value: int) -> float | None:
+    """Decode the temperature of a probe, which is None if the probe is not connected."""
+    return None if packet_value == -1 else decode_temps_probes(packet_value)
+
+
+def decode_temps_probe_negative(packet_value: int) -> float | None:
+    """Decode the temperature of a H5055 probe, which is None if the probe is not connected."""
+    return None if packet_value == -1 else decode_temps_probes_negative(packet_value)
+
+
 def decode_temps_probes(packet_value: int) -> float:
     """Filter potential negative temperatures."""
     if packet_value < 0:
@@ -177,9 +187,9 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         device_type = "H5182"
         (temp_probe_1, temp_alarm_1, dummy, temp_probe_2, temp_alarm_2) = unpack(">hhbhh", data[12:21])
         result.update({
-            "temperature probe 1": decode_temps_probes(temp_probe_1),
+            "temperature probe 1": decode_temps_probe(temp_probe_1),
             "temperature alarm probe 1": decode_temps_probes(temp_alarm_1),
-            "temperature probe 2": decode_temps_probes(temp_probe_2),
+            "temperature probe 2": decode_temps_probe(temp_probe_2),
             "temperature alarm probe 2": decode_temps_probes(temp_alarm_2)
         })
     elif msg_length == 18 and (
@@ -189,7 +199,7 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         device_type = "H5183"
         (temp_probe_1, temp_alarm_1) = unpack(">hh", data[12:16])
         result.update({
-            "temperature probe 1": decode_temps_probes(temp_probe_1),
+            "temperature probe 1": decode_temps_probe(temp_probe_1),
             "temperature alarm probe 1": decode_temps_probes(temp_alarm_1)
         })
     elif msg_length == 21 and (
@@ -201,16 +211,16 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         (temp_probe_first, temp_alarm_first, _, temp_probe_second, temp_alarm_second) = unpack(">hhbhh", data[12:21])
         if sensor_id == 1:
             result.update({
-                "temperature probe 1": decode_temps_probes(temp_probe_first),
+                "temperature probe 1": decode_temps_probe(temp_probe_first),
                 "temperature alarm probe 1": decode_temps_probes(temp_alarm_first),
-                "temperature probe 2": decode_temps_probes(temp_probe_second),
+                "temperature probe 2": decode_temps_probe(temp_probe_second),
                 "temperature alarm probe 2": decode_temps_probes(temp_alarm_second)
             })
         elif sensor_id == 2:
             result.update({
-                "temperature probe 3": decode_temps_probes(temp_probe_first),
+                "temperature probe 3": decode_temps_probe(temp_probe_first),
                 "temperature alarm probe 3": decode_temps_probes(temp_alarm_first),
-                "temperature probe 4": decode_temps_probes(temp_probe_second),
+                "temperature probe 4": decode_temps_probe(temp_probe_second),
                 "temperature alarm probe 4": decode_temps_probes(temp_alarm_second)
             })
     elif msg_length == 24 and (
@@ -221,9 +231,9 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         (temp_probe_1, high_temp_alarm_1, _, temp_probe_2, high_temp_alarm_2, _) = unpack(
             ">hhhhhh", data[12:24])
         result.update({
-            "temperature probe 1": decode_temps_probes(temp_probe_1),
+            "temperature probe 1": decode_temps_probe(temp_probe_1),
             "temperature alarm probe 1": decode_temps_probes(high_temp_alarm_1),
-            "temperature probe 2": decode_temps_probes(temp_probe_2),
+            "temperature probe 2": decode_temps_probe(temp_probe_2),
             "temperature alarm probe 2": decode_temps_probes(high_temp_alarm_2),
         })
     elif msg_length == 24 and (
@@ -234,7 +244,7 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         (temp_probe_1, high_temp_alarm_1, _, temp, _, _) = unpack(
             ">hhhhhh", data[12:24])
         result.update({
-            "temperature probe 1": decode_temps_probes(temp_probe_1),
+            "temperature probe 1": decode_temps_probe(temp_probe_1),
             "temperature alarm probe 1": decode_temps_probes(high_temp_alarm_1),
             "temperature": decode_temps_probes(temp),
         })
@@ -246,19 +256,19 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         )
         if sensor_id in [0x01, 0x41, 0x81, 0xC1]:
             result.update({
-                "temperature probe 1": decode_temps_probes(temp_probe_first),
+                "temperature probe 1": decode_temps_probe(temp_probe_first),
                 "temperature alarm probe 1": decode_temps_probes(high_temp_alarm_first),
                 "low temperature alarm probe 1": decode_temps_probes(low_temp_alarm_first),
-                "temperature probe 2": decode_temps_probes(temp_probe_second),
+                "temperature probe 2": decode_temps_probe(temp_probe_second),
                 "temperature alarm probe 2": decode_temps_probes(high_temp_alarm_second),
                 "low temperature alarm probe 2": decode_temps_probes(low_temp_alarm_second)
             })
         elif sensor_id in [0x02, 0x42, 0x82, 0xC2]:
             result.update({
-                "temperature probe 3": decode_temps_probes(temp_probe_first),
+                "temperature probe 3": decode_temps_probe(temp_probe_first),
                 "temperature alarm probe 3": decode_temps_probes(high_temp_alarm_first),
                 "low temperature alarm probe 3": decode_temps_probes(low_temp_alarm_first),
-                "temperature probe 4": decode_temps_probes(temp_probe_second),
+                "temperature probe 4": decode_temps_probe(temp_probe_second),
                 "temperature alarm probe 4": decode_temps_probes(high_temp_alarm_second),
                 "low temperature alarm probe 4": decode_temps_probes(low_temp_alarm_second),
             })
@@ -276,28 +286,28 @@ def parse_govee(self, data: str, service_class_uuid16: int, local_name: str, mac
         )
         if int(sensor_id) & 0xC0 == 0:
             result.update({
-                "temperature probe 1": decode_temps_probes_negative(temp_probe_first),
+                "temperature probe 1": decode_temps_probe_negative(temp_probe_first),
                 "temperature alarm probe 1": decode_temps_probes_negative(high_temp_alarm_first),
                 "low temperature alarm probe 1": decode_temps_probes_negative(low_temp_alarm_first),
-                "temperature probe 2": decode_temps_probes_negative(temp_probe_second),
+                "temperature probe 2": decode_temps_probe_negative(temp_probe_second),
                 "temperature alarm probe 2": decode_temps_probes_negative(high_temp_alarm_second),
                 "low temperature alarm probe 2": decode_temps_probes_negative(low_temp_alarm_second)
             })
         elif int(sensor_id) & 0xC0 == 64:
             result.update({
-                "temperature probe 3": decode_temps_probes_negative(temp_probe_first),
+                "temperature probe 3": decode_temps_probe_negative(temp_probe_first),
                 "temperature alarm probe 3": decode_temps_probes_negative(high_temp_alarm_first),
                 "low temperature alarm probe 3": decode_temps_probes_negative(low_temp_alarm_first),
-                "temperature probe 4": decode_temps_probes_negative(temp_probe_second),
+                "temperature probe 4": decode_temps_probe_negative(temp_probe_second),
                 "temperature alarm probe 4": decode_temps_probes_negative(high_temp_alarm_second),
                 "low temperature alarm probe 4": decode_temps_probes_negative(low_temp_alarm_second),
             })
         elif int(sensor_id) & 0xC0 == 128:
             result.update({
-                "temperature probe 5": decode_temps_probes_negative(temp_probe_first),
+                "temperature probe 5": decode_temps_probe_negative(temp_probe_first),
                 "temperature alarm probe 5": decode_temps_probes_negative(high_temp_alarm_first),
                 "low temperature alarm probe 5": decode_temps_probes_negative(low_temp_alarm_first),
-                "temperature probe 6": decode_temps_probes_negative(temp_probe_second),
+                "temperature probe 6": decode_temps_probe_negative(temp_probe_second),
                 "temperature alarm probe 6": decode_temps_probes_negative(high_temp_alarm_second),
                 "low temperature alarm probe 6": decode_temps_probes_negative(low_temp_alarm_second),
             })

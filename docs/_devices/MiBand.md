@@ -15,4 +15,5 @@ encryption_key:
 custom_firmware:
 notes:
   - The Mi Band also reports `steps`, but this requires you to turn on active scan.
+  - The steps of the Amazfit T-Rex Pro are also supported.
 ---

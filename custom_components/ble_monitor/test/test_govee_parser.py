@@ -53,7 +53,7 @@ class TestGovee:
         assert sensor_msg["mac"] == "A4C138133505"
         assert sensor_msg["packet"] == "no packet id"
         assert sensor_msg["data"]
-        assert sensor_msg["temperature probe 3"] == 0.0
+        assert sensor_msg["temperature probe 3"] is None
         assert sensor_msg["temperature alarm probe 3"] == 0.0
         assert sensor_msg["low temperature alarm probe 3"] == 0.0
         assert sensor_msg["temperature probe 4"] == 50.0
@@ -425,10 +425,10 @@ class TestGovee:
         assert sensor_msg["mac"] == "C6313030226C"
         assert sensor_msg["packet"] == "no packet id"
         assert sensor_msg["data"]
-        assert sensor_msg["temperature probe 1"] == 0.0
+        assert sensor_msg["temperature probe 1"] is None
         assert sensor_msg["temperature alarm probe 1"] == 74.0
         assert sensor_msg["low temperature alarm probe 1"] == 0.0
-        assert sensor_msg["temperature probe 2"] == 0.0
+        assert sensor_msg["temperature probe 2"] is None
         assert sensor_msg["temperature alarm probe 2"] == 63.0
         assert sensor_msg["low temperature alarm probe 2"] == 0.0
         assert sensor_msg["rssi"] == -59
@@ -457,3 +457,14 @@ class TestGovee:
         adv = b"\x0c\x09GV5140_1234" + b"\x0b\xff\x01\x00" + bytes.fromhex(payload)
         report = b"\x02\x01\x00\x00" + bytes.fromhex("FA0FCDD51EDC") + bytes([len(adv)]) + adv + b"\xc4"
         return BleParser().parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)[0]
+
+    def test_Govee_H5184_probe_not_connected(self):
+        """Test Govee H5184 parser without connected probes."""
+        payload = bytes.fromhex("0201060303518414ff32123301000101e40206ffffffff06ffffffff")
+        report = b"\x02\x01\x00\x00" + bytes.fromhex("3312323237c5") + bytes([len(payload)]) + payload + b"\xc8"
+        sensor_msg, _ = BleParser().parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)
+
+        assert sensor_msg["type"] == "H5184"
+        assert sensor_msg["temperature probe 3"] is None
+        assert sensor_msg["temperature probe 4"] is None
+        assert sensor_msg["temperature alarm probe 3"] == 0.0

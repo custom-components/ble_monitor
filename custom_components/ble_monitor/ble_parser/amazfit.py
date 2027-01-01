@@ -61,6 +61,14 @@ def parse_amazfit(self, service_data: str | None, man_spec_data: str, mac: bytes
             result.update({
                 "steps": steps
             })
+    elif service_data_length == 8:
+        # The steps can also be sent without manufacturer specific data
+        device_type = "Mi Band"
+        firmware = "Mi Band"
+        (steps,) = unpack("<I", service_data[4:])
+        result.update({
+            "steps": steps
+        })
     else:
         if self.report_unknown == "Amazfit":
             _LOGGER.info(

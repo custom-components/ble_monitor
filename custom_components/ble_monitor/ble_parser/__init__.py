@@ -7,10 +7,12 @@ from .airmentor import parse_airmentor
 from .almendo import parse_almendo
 from .altbeacon import parse_altbeacon
 from .amazfit import parse_amazfit
+from .aranet import parse_aranet
 from .atc import parse_atc
 from .beckett import parse_beckett
 from .bluemaestro import parse_bluemaestro
 from .blustream import parse_blustream
+from .bm6 import parse_bm6
 from .bparasite import parse_bparasite
 from .bthome import parse_bthome
 from .chefiq import parse_chefiq
@@ -18,6 +20,7 @@ from .const import JAALEE_TYPES, TILT_TYPES
 from .cozytime import parse_cozytime
 from .eddystone_tlm import parse_eddystone_tlm
 from .futula import parse_futula
+from .garnet import parse_garnet
 from .govee import parse_govee
 from .grundfos import parse_grundfos
 from .helpers import to_mac, to_unformatted_mac, to_uuid
@@ -400,10 +403,19 @@ class BleParser:
                     if local_name in ["sps", "tps"] and data_len == 0x0A:
                         sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
                         break
+                    # Inkbird ITH-11-B/ITH-13-B/ITH-21-B send their MAC address instead of a Company Identifier
+                    if comp_id == 0x2449 and data_len == 0x13 and man_spec_data[2:8] == mac:
+                        sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
+                        break
                     # CozyTime CT01 sends its MAC address instead of a Company Identifier
                     if data_len == 0x11 and man_spec_data[2:8] == mac[::-1]:
                         sensor_data = parse_cozytime(self, man_spec_data, mac)
                         break
+                    # BM6 encrypts all data, including the Company Identifier
+                    if data_len == 0x11 and service_class_uuid16 == 0xF0FF:
+                        sensor_data = parse_bm6(self, man_spec_data, mac)
+                        if sensor_data:
+                            break
                     # Filter on Company Identifier
                     if comp_id == 0x0828:
                         # Michelin TMS
@@ -446,6 +458,10 @@ class BleParser:
                         # Oras
                         sensor_data = parse_oras(self, man_spec_data, mac)
                         break
+                    elif comp_id == 0x0CC0 and data_len == 0x11:
+                        # Garnet SeeLevel II 709-BTP7
+                        sensor_data = parse_garnet(self, man_spec_data, mac)
+                        break
                     elif comp_id == 0x0157 and data_len == 0x1B:
                         # Miband
                         sensor_data = parse_amazfit(self, None, man_spec_data, mac)
@@ -461,6 +477,10 @@ class BleParser:
                     elif comp_id == 0x02E1 and data_len >= 0x0F and man_spec_data[4] == 0x10:
                         # Victron Instant readout
                         sensor_data = parse_victron(self, man_spec_data, mac)
+                        break
+                    elif comp_id == 0x0702 and data_len == 0x1B and man_spec_data[4] == 0x01:
+                        # Aranet2
+                        sensor_data = parse_aranet(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x0757:
                         # Teltonika (Ela rebrand)
@@ -573,8 +593,11 @@ class BleParser:
                         # Laica
                         sensor_data = parse_laica(self, man_spec_data, mac)
                         break
-                    elif comp_id == 0x0100 and data_len == 0x14:
-                        # Senssun IF_B7
+                    elif data_len == 0x14 and (
+                        comp_id == 0x0100
+                        or (comp_id == 0x0085 and man_spec_data[4:7] == b"\x02\x03\x11")
+                    ):
+                        # Senssun IF_B7, also sold as HealthSense BS161
                         sensor_data = parse_senssun(self, man_spec_data, mac)
                         break
                     elif comp_id == 0x061A:

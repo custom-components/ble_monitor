@@ -185,7 +185,7 @@ def parse_payload(self, payload, sw_version):
     prev_obj_meas_type = 0
     result = {}
     measurements: list[dict[str, Any]] = []
-    postfix_dict: dict[int, int] = {}
+    meas_counter: dict[str, int] = {}
     obj_data_format: str | int
 
     # Create a list with all individual objects
@@ -250,15 +250,6 @@ def parse_payload(self, payload, sw_version):
             }
         )
 
-    # Get a list of measurement types that are included more than once.
-    seen_meas_types = set()
-    dup_meas_types = set()
-    for meas in measurements:
-        if meas["measurement type"] in seen_meas_types:
-            dup_meas_types.add(meas["measurement type"])
-        else:
-            seen_meas_types.add(meas["measurement type"])
-
     # Parse each object into readable information
     for meas in measurements:
         if meas["measurement type"] not in MEAS_TYPES:
@@ -269,17 +260,12 @@ def parse_payload(self, payload, sw_version):
             )
             continue
 
-        if meas["measurement type"] in dup_meas_types:
-            # Add a postfix for advertisements with multiple measurements of the same type
-            postfix_counter = postfix_dict.get(meas["measurement type"], 0) + 1
-            postfix_dict[meas["measurement type"]] = postfix_counter
-            postfix = f"_{postfix_counter}"
-        else:
-            postfix = ""
-
         meas_type = MEAS_TYPES[meas["measurement type"]]
         meas_unit = meas_type.unit_of_measurement
         meas_format = meas_type.meas_format
+        # Number the second and following measurements of the same type, e.g. "opening 2"
+        meas_counter[meas_format] = meas_counter.get(meas_format, 0) + 1
+        postfix = f" {meas_counter[meas_format]}" if meas_counter[meas_format] > 1 else ""
         meas_factor = meas_type.factor
         value: None | str | int | float | datetime
         event_property = None
@@ -317,13 +303,13 @@ def parse_payload(self, payload, sw_version):
             )
 
         if value is not None:
-            result.update({meas_format: value})
+            result.update({f"{meas_format}{postfix}": value})
             if meas_unit == "lbs" or meas_format in ["power", "acceleration"]:
                 # Measurement with a different unit than the default unit of the sensor
                 # (lb instead of kg, W instead of kW, m/s² instead of mG)
-                result.update({f"{meas_format} unit": meas_unit})
+                result.update({f"{meas_format}{postfix} unit": meas_unit})
         if event_property is not None:
-            result.update(event_property)
+            result.update({f"{key}{postfix}": prop for key, prop in event_property.items()})
 
     if not result:
         if self.report_unknown == "BTHome":
@@ -376,7 +362,7 @@ def decrypt_data(self, data: bytes, sw_version: int):
             return None, None
     except KeyError:
         # no encryption key found
-        if self.mac not in self.no_key_message:
+        if self.mac not in self.no_key_message and (self.discovery or self.mac in self.sensor_whitelist):
             _LOGGER.error("No encryption key found for device with MAC %s", to_mac(self.mac))
             self.no_key_message.append(self.mac)
         return None, None
