@@ -63,3 +63,18 @@ class TestMiBand:
         assert sensor_msg["heart rate"] == 84
         assert sensor_msg["steps"] == 11
         assert sensor_msg["rssi"] == -91
+
+    def test_amazfit_trex_pro_steps(self):
+        """Test Mi Band parser for the steps of an Amazfit T-Rex Pro."""
+        payload = bytes.fromhex("0201060303e0fe0716e0fed7100000") + b"\x12\x09Amazfit T-Rex Pro"
+        report = b"\x02\x01\x00\x01" + bytes.fromhex("7f20ddb8f0d6") + bytes([len(payload)]) + payload + b"\xc4"
+        sensor_msg, _ = BleParser().parse_raw_data(bytes([0x04, 0x3E, len(report)]) + report)
+
+        assert sensor_msg["firmware"] == "Mi Band"
+        assert sensor_msg["type"] == "Mi Band"
+        assert sensor_msg["mac"] == "D6F0B8DD207F"
+        assert sensor_msg["packet"] == "no packet id"
+        assert sensor_msg["data"]
+        assert sensor_msg["steps"] == 4311
+        assert "heart rate" not in sensor_msg
+        assert sensor_msg["rssi"] == -60
