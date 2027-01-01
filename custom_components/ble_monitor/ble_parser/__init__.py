@@ -15,6 +15,7 @@ from .bparasite import parse_bparasite
 from .bthome import parse_bthome
 from .chefiq import parse_chefiq
 from .const import JAALEE_TYPES, TILT_TYPES
+from .cozytime import parse_cozytime
 from .eddystone_tlm import parse_eddystone_tlm
 from .govee import parse_govee
 from .grundfos import parse_grundfos
@@ -396,6 +397,10 @@ class BleParser:
                     # Inkbird IBS-TH sends the temperature instead of a Company Identifier, so check the name first
                     if local_name in ["sps", "tps"] and data_len == 0x0A:
                         sensor_data = parse_inkbird(self, man_spec_data, local_name, mac)
+                        break
+                    # CozyTime CT01 sends its MAC address instead of a Company Identifier
+                    if data_len == 0x11 and man_spec_data[2:8] == mac[::-1]:
+                        sensor_data = parse_cozytime(self, man_spec_data, mac)
                         break
                     # Filter on Company Identifier
                     if comp_id == 0x0828:

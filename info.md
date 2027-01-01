@@ -34,6 +34,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - Blustream (Taylor TaylorSense, D'Addario Humiditrak)
 - BTHome
 - b-parasite
+- CozyTime
 - Ela
 - Govee
 - Grundfos
