@@ -362,7 +362,7 @@ def decrypt_data(self, data: bytes, sw_version: int):
             return None, None
     except KeyError:
         # no encryption key found
-        if self.mac not in self.no_key_message:
+        if self.mac not in self.no_key_message and (self.discovery or self.mac in self.sensor_whitelist):
             _LOGGER.error("No encryption key found for device with MAC %s", to_mac(self.mac))
             self.no_key_message.append(self.mac)
         return None, None
