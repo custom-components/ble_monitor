@@ -11,6 +11,7 @@ from .atc import parse_atc
 from .beckett import parse_beckett
 from .bluemaestro import parse_bluemaestro
 from .blustream import parse_blustream
+from .bm6 import parse_bm6
 from .bparasite import parse_bparasite
 from .bthome import parse_bthome
 from .chefiq import parse_chefiq
@@ -402,6 +403,11 @@ class BleParser:
                     if data_len == 0x11 and man_spec_data[2:8] == mac[::-1]:
                         sensor_data = parse_cozytime(self, man_spec_data, mac)
                         break
+                    # BM6 encrypts all data, including the Company Identifier
+                    if data_len == 0x11 and service_class_uuid16 == 0xF0FF:
+                        sensor_data = parse_bm6(self, man_spec_data, mac)
+                        if sensor_data:
+                            break
                     # Filter on Company Identifier
                     if comp_id == 0x0828:
                         # Michelin TMS
