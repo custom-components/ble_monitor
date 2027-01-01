@@ -1207,7 +1207,7 @@ class TestBTHome:
         assert sensor_msg is None
 
     def test_bthome_v2_double_temperature(self):
-        """Test BTHome parser for double temperature measurement, which isn't supported (yet)"""
+        """Test BTHome parser for double temperature measurement"""
         data_string = "043E1A02010000A5808FE648540E0201060A16D2FC40450101450301CC"
         data = bytes(bytearray.fromhex(data_string))
 
@@ -1220,7 +1220,8 @@ class TestBTHome:
         assert sensor_msg["mac"] == "5448E68F80A5"
         assert sensor_msg["packet"] == "no packet id"
         assert sensor_msg["data"]
-        assert sensor_msg["temperature"] == 25.9
+        assert sensor_msg["temperature"] == 25.7
+        assert sensor_msg["temperature 2"] == 25.9
         assert sensor_msg["rssi"] == -52
 
     def test_bthome_v2_packet_id_zero_filters_duplicates(self):

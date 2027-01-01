@@ -1,7 +1,7 @@
 """Constants for the Passive BLE monitor integration."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass, BinarySensorEntityDescription)
@@ -16,6 +16,8 @@ from homeassistant.const import (LIGHT_LUX, PERCENTAGE,
                                  UnitOfRatio, UnitOfTemperature, UnitOfTime,
                                  UnitOfVolume)
 from homeassistant.helpers.entity import EntityCategory
+
+from .ble_parser.bthome_const import MEAS_TYPES
 
 DOMAIN = "ble_monitor"
 PLATFORMS = [
@@ -2650,6 +2652,36 @@ AUTO_SENSOR_LIST = [
     "water pressure",
     "weight",
 ]
+
+
+# BTHome devices can send multiple measurements of the same type. The second and following
+# measurements are numbered, e.g. "opening 2". A legacy advertisement fits 11 measurements.
+BTHOME_MAX_SAME_TYPE = 11
+
+
+def numbered_descriptions(descriptions):
+    """Return the descriptions of the second and following BTHome measurements of the same type."""
+    meas_formats = {meas_type.meas_format for meas_type in MEAS_TYPES.values()}
+    return tuple(
+        replace(
+            description,
+            key=f"{description.key} {number}",
+            name=f"{description.name} {number}",
+            unique_id=f"{description.unique_id}{number}_",
+        )
+        for description in descriptions
+        if description.key in meas_formats
+        for number in range(2, BTHOME_MAX_SAME_TYPE + 1)
+    )
+
+
+BTHOME_NUMBERED_BINARY_SENSOR_TYPES = numbered_descriptions(BINARY_SENSOR_TYPES)
+BINARY_SENSOR_TYPES += BTHOME_NUMBERED_BINARY_SENSOR_TYPES
+AUTO_BINARY_SENSOR_LIST += [description.key for description in BTHOME_NUMBERED_BINARY_SENSOR_TYPES]
+
+BTHOME_NUMBERED_SENSOR_TYPES = numbered_descriptions(SENSOR_TYPES)
+SENSOR_TYPES += BTHOME_NUMBERED_SENSOR_TYPES
+AUTO_SENSOR_LIST += [description.key for description in BTHOME_NUMBERED_SENSOR_TYPES]
 
 
 # Selection list for report_uknown
