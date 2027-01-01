@@ -4,6 +4,9 @@ import logging
 
 import pytest
 from ble_monitor.ble_parser import BleParser
+from ble_monitor.const import SENSOR_TYPES
+from ble_monitor.sensor import OilBurnerStateSensor
+from homeassistant.const import CONF_DEVICES
 
 MFG_BLE_PREFIX = [0x06, 0x1A]  # 0x061A aka 1562
 MFG_ID = 0x061A
@@ -27,6 +30,9 @@ UNKNOWN_PRODUCT_LOG = (
     "BLE ADV from UNKNOWN Beckett DEVICE: MAC: F5:42:81:A8:14:8E, "
     "ADV: 1bff1a0606ccdcb757ebb645fbb4fe1e143f1d537e1a8aa61582a931"
 )
+
+# INPUT_PACKET, re-encoded with product key 0
+PRODUCT_KEY_ZERO_PACKET = "043E390D011300018E14A88142F50100FF7FBC0000000000000000001F0201061BFF1A0606CCC40BC3D31AC1E3288AE67083FD6F62E29662E5BE4591"
 
 # Beckett manufacturer record with only two bytes after the company id
 SHORT_PACKET = "043E15020100018E14A88142F50902010605FF1A060102BC"
@@ -344,3 +350,34 @@ class TestBeckett:
             sensor_msg, tracker_msg = ble_parser.parse_raw_data(unhex(packet))
         assert sensor_msg
         assert "UNKNOWN Beckett DEVICE" in caplog.text
+
+    def test_beckett_product_key_zero(self, caplog):
+        """Product key 0 is an unknown device, and is logged as such."""
+        ble_parser = BleParser(report_unknown="Beckett")
+        with caplog.at_level(logging.INFO):
+            sensor_msg, tracker_msg = ble_parser.parse_raw_data(
+                unhex(PRODUCT_KEY_ZERO_PACKET)
+            )
+        assert sensor_msg is None
+        assert tracker_msg is None
+        assert "UNKNOWN Beckett DEVICE" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [("burner_state", "Run"), ("burner_last_end_cause", "FlameLoss"), ("burner_cycle_count", 20320)],
+)
+def test_beckett_sensor_attributes_follow_changes(key, value):
+    """Attributes are updated while the value of the sensor stays the same."""
+    config = {"use_median": False, "restore_state": False, CONF_DEVICES: []}
+    description = next(desc for desc in SENSOR_TYPES if desc.key == "burner_product")
+    sensor = OilBurnerStateSensor(config, "F54281A8148E", "Genisys7505", "Beckett", description)
+    sensor.collect(dict(KNOWN_OUTPUT), 1)
+    sensor.pending_update = False
+
+    sensor.collect(dict(KNOWN_OUTPUT), 1)
+    assert sensor.pending_update is False
+
+    sensor.collect({**KNOWN_OUTPUT, key: value}, 1)
+    assert sensor.pending_update is True
+    assert sensor.extra_state_attributes[key] == value

@@ -454,6 +454,10 @@ def parse_beckett(self, data: str, mac: bytes):
         log_unknown()
         return None
 
+    if mfg_data.product_id == BeckettProductKey.Unknown:
+        log_unknown()
+        return None
+
     if _has_unknown_value(mfg_data):
         log_unknown()
 

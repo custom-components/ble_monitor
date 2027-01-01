@@ -988,7 +988,7 @@ class StateChangedSensor(InstantUpdateSensor):
         super().collect(data, period_cnt, batt_attr)
 
 class OilBurnerStateSensor(InstantUpdateSensor):
-    """Representation of a State changed sensor."""
+    """Representation of an oil or gas burner sensor."""
 
     def __init__(self, config, key, devtype, firmware, entity_description, manufacturer=None):
         """Initialize the sensor."""
@@ -996,19 +996,21 @@ class OilBurnerStateSensor(InstantUpdateSensor):
 
     def collect(self, data, period_cnt, batt_attr=None):
         """Measurements collector."""
-        state = self._state
-        if state and self.entity_description.key == CONF_UUID:
-            state = identifier_clean(state)
+        attributes = {
+            key: data[key]
+            for key in ("burner_state", "burner_last_end_cause", "burner_cycle_count")
+            if key in data
+        }
+        # The attributes can change while the value of this sensor stays the same
+        unchanged = self._state == data[self.entity_description.key] and all(
+            self._extra_state_attributes.get(key) == value
+            for key, value in attributes.items()
+        )
 
-        if self.enabled is False or state == data[self.entity_description.key]:
+        if self.enabled is False or unchanged:
             self.pending_update = False
             return
-        if "burner_state" in data:
-            self._extra_state_attributes["burner_state"] = data["burner_state"]
-        if "burner_last_end_cause" in data:
-            self._extra_state_attributes["burner_last_end_cause"] = data["burner_last_end_cause"]
-        if "burner_cycle_count" in data:
-            self._extra_state_attributes["burner_cycle_count"] = data["burner_cycle_count"]
+        self._extra_state_attributes.update(attributes)
         super().collect(data, period_cnt, batt_attr)
 
 class AccelerationSensor(InstantUpdateSensor):
