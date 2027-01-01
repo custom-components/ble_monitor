@@ -96,6 +96,18 @@ def parse_inkbird(self, data: bytes, complete_local_name: str, mac: bytes):
                 "temperature probe 2": convert_temperature(temp_2),
             }
         )
+    elif msg_length == 20 and data[2:8] == mac:
+        # ITH-11-B, ITH-13-B and ITH-21-B send their own MAC address first and can't be told apart
+        device_type = "ITH-11/13/21-B"
+        (temp, hum, bat) = unpack("<hHB", data[8:13])
+        if not 0 < hum <= 1000 or bat > 100:
+            _LOGGER.debug("Inkbird data has invalid values. Data: %s", data.hex())
+            return None
+        result.update({
+            "temperature": temp / 10,
+            "humidity": hum / 10,
+            "battery": bat,
+        })
     elif msg_length == 20:
         inkbird_mac = data[6:12]
         xvalue = data[12:20]
