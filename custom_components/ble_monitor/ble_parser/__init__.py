@@ -26,7 +26,7 @@ from .helpers import to_mac, to_unformatted_mac, to_uuid
 from .hhcc import parse_hhcc
 from .holyiot import parse_holyiot
 from .hormann import parse_hormann
-from .ibeacon import parse_ibeacon
+from .ibeacon import TILE_UUID, parse_ibeacon, tile_sensor_data
 from .inkbird import parse_inkbird
 from .inode import parse_inode
 from .jaalee import parse_jaalee
@@ -283,9 +283,14 @@ class BleParser:
 
         # Track an iBeacon by its UUID, also if the other data is from a supported sensor
         ibeacon_sensor_data = None
+        ibeacon_uuid = None
         ibeacon_data = self._find_ibeacon(man_spec_data_list)
         if ibeacon_data:
             ibeacon_sensor_data, tracker_data = parse_ibeacon(self, ibeacon_data, mac)
+            ibeacon_uuid = ibeacon_data[6:22]
+            if ibeacon_sensor_data and ibeacon_uuid == TILE_UUID and ibeacon_uuid not in self.sensor_whitelist:
+                ibeacon_sensor_data = tile_sensor_data(ibeacon_sensor_data)
+                ibeacon_uuid = None
 
         while not sensor_data:
             if service_data_list:
@@ -391,7 +396,7 @@ class BleParser:
                     # Only use the iBeacon data if the service data is not from a supported sensor
                     if ibeacon_data and not sensor_data:
                         sensor_data = ibeacon_sensor_data
-                        uuid = ibeacon_data[6:22]
+                        uuid = ibeacon_uuid
             elif man_spec_data_list:
                 for man_spec_data in man_spec_data_list:
                     # parse data for sensors with manufacturer specific data
@@ -681,7 +686,7 @@ class BleParser:
                     # Only use the iBeacon data if the other data is not from a supported sensor
                     if ibeacon_data:
                         sensor_data = ibeacon_sensor_data
-                        uuid = ibeacon_data[6:22]
+                        uuid = ibeacon_uuid
             else:
                 unknown_sensor = True
             if unknown_sensor and self.report_unknown == "Other":

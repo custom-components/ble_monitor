@@ -2294,6 +2294,7 @@ MEASUREMENT_DICT = {
     'iBBQ-6'                  : [["temperature probe 1", "temperature probe 2", "temperature probe 3", "temperature probe 4", "temperature probe 5", "temperature probe 6", "rssi"], [], []],
     'BEC07-5'                 : [["temperature", "humidity", "rssi"], [], []],
     'iBeacon'                 : [["rssi", "measured power", "cypress temperature", "cypress humidity"], ["uuid", "mac", "major", "minor"], []],  # mac can be dynamic
+    'Tile'                    : [["rssi", "measured power"], ["major", "minor"], []],
     'AltBeacon'               : [["rssi", "measured power"], ["uuid", "mac", "major", "minor"], []],  # mac can be dynamic
     'Eddystone-TLM'           : [["temperature", "voltage", "battery", "rssi"], [], []],
     'Air Mentor Pro 2'        : [["temperature", "temperature calibrated", "humidity", "co2", "tvoc", "aqi", "air quality", "pm2.5", "pm10", "rssi"], [], []],
@@ -2467,6 +2468,7 @@ MANUFACTURER_DICT = {
     'iBBQ-6'                  : 'Inkbird',
     'BEC07-5'                 : 'Jinou',
     'iBeacon'                 : 'Apple',
+    'Tile'                    : 'Tile',
     'AltBeacon'               : 'Radius Networks',
     'Eddystone-TLM'           : 'Google',
     'Air Mentor Pro 2'        : 'Air Mentor',
