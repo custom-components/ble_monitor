@@ -68,6 +68,7 @@ This custom component for [Home Assistant](https://www.home-assistant.io) passiv
 - Tile
 - Tilt
 - UNI-T
+- Victron (Instant readout)
 - Xiaogui (Scale)
 - Xiaomi (MiBand)
 - Xiaomi (MiBeacon sensors)
