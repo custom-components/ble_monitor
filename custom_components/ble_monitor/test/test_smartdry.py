@@ -23,3 +23,17 @@ class TestSmartDry:
         assert sensor_msg["battery"] == 0
         assert sensor_msg["switch"]
         assert sensor_msg["rssi"] == -57
+
+    def test_cloth_dryer_off(self):
+        """Test SmartDry parser for cloth dryer that is off."""
+        # Packet of the test above, with the last two bytes of the manufacturer data changed to 2e00
+        data_string = "043e3902010000ad114bdc1b002d02010607093241485a44560fffae017de6ea417023604200002e00020a031107fb349b5f8000008000100000aac7"
+        data = bytes(bytearray.fromhex(data_string))
+        # pylint: disable=unused-variable
+        ble_parser = BleParser()
+        sensor_msg, tracker_msg = ble_parser.parse_raw_data(data)
+
+        assert sensor_msg["type"] == "SmartDry cloth dryer"
+        assert sensor_msg["voltage"] == 1.838
+        assert sensor_msg["battery"] == 0
+        assert sensor_msg["switch"] is False

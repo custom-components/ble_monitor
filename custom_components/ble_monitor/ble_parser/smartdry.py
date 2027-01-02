@@ -31,7 +31,7 @@ def parse_smartdry(self, data: bytes, mac: bytes):
         if wake is True:
             volt = volt / 1000
         elif wake is False:
-            volt = volt + 1792 / 1000
+            volt = (volt + 1792) / 1000
         else:
             volt = None
 
